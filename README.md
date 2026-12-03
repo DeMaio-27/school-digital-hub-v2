@@ -84,12 +84,6 @@ school-digital-hub-v2/
 
 ---
 
-## 📸 Screenshot
-
-> 💡 Gli screenshot sono placeholder. Sostituisci `assets/images/` con screenshot reali.
-
----
-
 ## 🔐 Sicurezza
 
 - Password hashate con `password_hash()` (bcrypt)
