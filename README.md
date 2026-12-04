@@ -1,6 +1,6 @@
 # School Digital Hub
 
-School Digital Hub è una web application PHP/MySQL per la gestione di attività scolastiche. La versione supportata è **v3**; il vecchio backend v2 è conservato nella repository per consultazione storica e non viene più servito da Apache.
+School Digital Hub è una web application PHP/MySQL per la gestione di attività scolastiche. La versione supportata è **v3**. Il vecchio backend v2 è stato rimosso e resta consultabile nella cronologia Git.
 
 ## Avvio rapido (sviluppo locale)
 
@@ -43,7 +43,7 @@ Per account docente/studente dimostrativi, abilita esplicitamente `SDH_SEED_DEMO
 - [Note della release](v3/RELEASE.md)
 - [Policy di sicurezza](SECURITY.md)
 
-La homepage del repository reindirizza a `/v3/`; gli endpoint della vecchia applicazione sono bloccati dalle regole Apache incluse.
+La homepage del repository reindirizza a `/v3/`.
 
 ## Avvertenza sui dati
 
