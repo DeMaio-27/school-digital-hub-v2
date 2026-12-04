@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 $configFile=__DIR__.'/config.local.php';
-$config=require is_file($configFile)?$configFile:require __DIR__.'/config.php';
+$configPath=is_file($configFile)?$configFile:__DIR__.'/config.php';
+$config=require $configPath;
 session_name($config['session_name']);
 session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off','httponly'=>true,'samesite'=>'Lax']);
 session_start();
