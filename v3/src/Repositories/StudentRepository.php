@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Repositories;
@@ -7,9 +8,7 @@ use PDO;
 
 final class StudentRepository
 {
-    public function __construct(private readonly PDO $pdo)
-    {
-    }
+    public function __construct(private readonly PDO $pdo) {}
 
     /** @return array<string, mixed>|null */
     public function findActiveStudent(int $studentId): ?array

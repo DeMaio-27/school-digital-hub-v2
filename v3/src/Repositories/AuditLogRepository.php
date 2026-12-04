@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Repositories;
@@ -7,9 +8,7 @@ use PDO;
 
 final class AuditLogRepository
 {
-    public function __construct(private readonly PDO $pdo)
-    {
-    }
+    public function __construct(private readonly PDO $pdo) {}
 
     /** @return list<array<string, mixed>> */
     public function listRecent(int $limit = 100): array

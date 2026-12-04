@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Repositories;
@@ -7,9 +8,7 @@ use PDO;
 
 final class SchoolRepository
 {
-    public function __construct(private readonly PDO $pdo)
-    {
-    }
+    public function __construct(private readonly PDO $pdo) {}
 
     /** @param array<string, mixed> $user
      *  @return array{average: mixed, presences: mixed, student_count: mixed, upcoming: list<array<string, mixed>>}

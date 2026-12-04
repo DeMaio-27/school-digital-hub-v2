@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Services;
@@ -19,8 +20,7 @@ final class SchoolService
         private readonly AuthorizationService $authorization,
         private readonly AuditLogRepository $auditLog,
         private readonly NotificationRepository $notifications
-    ) {
-    }
+    ) {}
 
     /** @param array<string, mixed> $user
      *  @return array{average: mixed, presences: mixed, student_count: mixed, upcoming: list<array<string, mixed>>}

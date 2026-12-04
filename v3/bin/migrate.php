@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 use App\Database\ConnectionFactory;
@@ -7,7 +8,7 @@ use App\Database\MigrationRunner;
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 $configFile = dirname(__DIR__) . '/config.local.php';
-$config = require (is_file($configFile) ? $configFile : dirname(__DIR__) . '/config.php');
+$config = require(is_file($configFile) ? $configFile : dirname(__DIR__) . '/config.php');
 
 try {
     $pdo = ConnectionFactory::create($config);

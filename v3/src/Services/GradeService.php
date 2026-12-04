@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Services;
@@ -19,8 +20,7 @@ final class GradeService
         private readonly AuthorizationService $authorization,
         private readonly AuditLogRepository $auditLog,
         private readonly NotificationRepository $notifications
-    ) {
-    }
+    ) {}
 
     /**
      * @param array<string, mixed> $actor

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Services;
@@ -8,9 +9,7 @@ use DomainException;
 
 final class AuthorizationService
 {
-    public function __construct(private readonly TeacherClassRepository $assignments)
-    {
-    }
+    public function __construct(private readonly TeacherClassRepository $assignments) {}
 
     /** @param array<string, mixed> $actor */
     public function assertCanManageClass(array $actor, string $className): void

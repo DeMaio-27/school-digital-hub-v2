@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Repositories;
@@ -7,9 +8,7 @@ use PDO;
 
 final class ApiTokenRepository
 {
-    public function __construct(private readonly PDO $pdo)
-    {
-    }
+    public function __construct(private readonly PDO $pdo) {}
 
     public function create(int $userId, string $name, string $tokenHash, ?string $expiresAt): int
     {

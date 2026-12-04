@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Services;
@@ -7,9 +8,7 @@ use App\Repositories\UserRepository;
 
 final class AuthenticationService
 {
-    public function __construct(private readonly UserRepository $users)
-    {
-    }
+    public function __construct(private readonly UserRepository $users) {}
 
     /** @return array<string, mixed>|null */
     public function authenticate(string $email, string $password): ?array

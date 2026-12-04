@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Services;
@@ -16,8 +17,7 @@ final class AccountService
         private readonly UserRepository $users,
         private readonly TeacherClassRepository $assignments,
         private readonly AuditLogRepository $auditLog
-    ) {
-    }
+    ) {}
 
     /**
      * @param array<string, mixed> $actor

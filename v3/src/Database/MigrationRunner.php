@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Database;
@@ -8,9 +9,7 @@ use RuntimeException;
 
 final class MigrationRunner
 {
-    public function __construct(private readonly PDO $pdo)
-    {
-    }
+    public function __construct(private readonly PDO $pdo) {}
 
     /** @return list<string> */
     public function migrate(string $directory): array
