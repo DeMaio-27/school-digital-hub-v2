@@ -27,7 +27,8 @@
     "test": "phpunit",
     "lint": "find . -path ./vendor -prune -o -path ./.phpunit.cache -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l",
     "analyse": "phpstan analyse --configuration=phpstan.neon --no-progress",
-    "format:check": "php-cs-fixer fix --dry-run --diff"
+    "format:check": "php-cs-fixer fix --dry-run --diff",
+    "format": "php-cs-fixer fix"
   },
   "config": {
     "sort-packages": true
