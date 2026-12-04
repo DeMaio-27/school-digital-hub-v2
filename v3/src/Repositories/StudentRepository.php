@@ -11,6 +11,7 @@ final class StudentRepository
     {
     }
 
+    /** @return array<string, mixed>|null */
     public function findActiveStudent(int $studentId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -23,6 +24,7 @@ final class StudentRepository
         return $student === false ? null : $student;
     }
 
+    /** @return list<array<string, mixed>> */
     public function findActiveStudents(): array
     {
         return $this->pdo->query(
