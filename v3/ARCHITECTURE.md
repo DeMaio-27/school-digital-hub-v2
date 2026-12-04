@@ -1,32 +1,45 @@
 # Architecture
 
-## Current direction
+## Design goals
 
-The application is being migrated incrementally from a single-file PHP implementation to a modular, testable structure. The migration is deliberately incremental: each change must preserve a working application and be independently reviewable.
+The application is being migrated from a single-file PHP implementation to a modular, testable architecture. The migration is incremental so existing local workflows remain usable while each extracted capability receives focused tests.
 
-## Responsibilities
+## Current components
 
-- `src/Database`: database connection construction and persistence infrastructure.
-- `src/Security`: session-related security primitives such as CSRF token handling.
-- `src/Support`: framework-independent helpers such as safe HTML escaping.
-- `tests/Unit`: isolated tests for deterministic application components.
-- `index.php`: temporary HTTP entry point while routing, controllers and templates are extracted.
+- `src/Controllers`: HTTP-facing orchestration. Controllers translate requests into service calls and return application data.
+- `src/Services`: business rules and transaction boundaries. Current examples include grade creation, class authorization and account lifecycle operations.
+- `src/Repositories`: PDO persistence. SQL for extracted workflows belongs here, not in presentation code.
+- `src/Database`: connection construction and versioned schema migrations.
+- `src/Security`: CSRF primitives and security-related helpers.
+- `src/Support`: framework-independent presentation helpers.
+- `views`: target location for templates as the remaining legacy page handlers are extracted.
+- `public/api.php`: token-authenticated, read-only JSON API.
+- `tests/Unit` and `tests/Integration`: isolated tests and MySQL-backed workflow tests.
 
-## Engineering rules
+## Authorization model
 
-1. Keep SQL and persistence concerns out of presentation templates.
-2. Validate all input on the server; HTML constraints are only a usability aid.
-3. Enforce authorization at the action and data-access boundary, not only in navigation.
-4. Use prepared statements for values and explicit transactions for multi-step writes.
-5. Escape output at the rendering boundary.
-6. Keep secrets and local configuration out of version control.
-7. Add regression tests for every fixed defect.
-8. Prefer small, reviewable commits using Conventional Commits.
+Administrators can manage all classes. Teachers must have an explicit row in `teacher_class_assignments` for the student's class before they can create grades or attendance records, or publish assessments for that class. Authorization is enforced in application services, not by hiding controls in the UI.
 
-## Migration sequence
+The first access-control migration assigns the demonstration teacher to class `3A`. Production deployments must create their own assignments through the administrative workflow.
 
-1. Extract shared infrastructure and security primitives.
-2. Introduce repositories and application services.
-3. Move request handling into controllers and presentation into templates.
-4. Add integration tests for database workflows and role-based access.
-5. Remove the transitional monolithic entry point after parity is verified.
+## Persistence and migrations
+
+The initial schema is created by the CLI-only installer. Subsequent changes are additive SQL migrations in `database/migrations`, ordered by filename. The migration runner stores SHA-256 checksums, rejects edits to already-applied migrations and serializes execution with a MySQL advisory lock.
+
+MySQL DDL is not transactionally reversible. Migrations must therefore be written to be safe to retry after partial execution. Never edit an applied migration; add a new migration instead.
+
+## Audit, notifications and API
+
+- Grade creation writes the grade, an audit event and a student notification in one database transaction.
+- Account creation, teacher/class assignment and password changes emit audit events.
+- Users can list and mark their own notifications as read.
+- API tokens are random bearer secrets; only their SHA-256 hashes are persisted.
+- The current API is read-only and exposes the authenticated user's profile and unread notifications.
+
+## Quality gates
+
+GitHub Actions runs Composer validation, PHP syntax checks, schema setup, migrations, PHPUnit unit/integration tests, PHPStan and PHP-CS-Fixer checks against a disposable MySQL service.
+
+## Known migration work
+
+The current web entry point still contains legacy page rendering and some non-extracted handlers. The grade workflow has been moved behind Controller/Service/Repository boundaries; attendance, assessment, messaging, dashboard and account page rendering are being migrated in subsequent changes. The next architectural step is a dedicated router and template layer, followed by removal of the transitional monolith after behavior parity is tested.
