@@ -17,6 +17,7 @@ final class AccountService
     ) {
     }
 
+    /** @param array<string, mixed> $actor @param array<string, mixed> $input */
     public function create(array $actor, array $input): int
     {
         $this->assertAdministrator($actor);
@@ -69,6 +70,7 @@ final class AccountService
         return $id;
     }
 
+    /** @param array<string, mixed> $actor */
     public function assignTeacherToClass(array $actor, int $teacherId, string $className): void
     {
         $this->assertAdministrator($actor);
@@ -85,6 +87,7 @@ final class AccountService
         ]);
     }
 
+    /** @param array<string, mixed> $actor */
     public function changePassword(array $actor, string $currentPassword, string $newPassword): void
     {
         $userId = (int) ($actor['id'] ?? 0);
@@ -104,6 +107,7 @@ final class AccountService
         $this->auditLog->record($userId, 'account.password_changed', 'user', $userId);
     }
 
+    /** @param array<string, mixed> $actor */
     private function assertAdministrator(array $actor): void
     {
         if (($actor['role'] ?? null) !== 'admin') {
