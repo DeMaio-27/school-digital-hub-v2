@@ -28,7 +28,10 @@ final class GradeController
         );
     }
 
-    /** @param array<string, mixed> $actor @param array<string, mixed> $input */
+    /**
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $input
+     */
     public function create(array $actor, array $input): int
     {
         return $this->service->create($actor, $input);
