@@ -25,7 +25,10 @@ final class AuthorizationService
         }
     }
 
-    /** @param array<string, mixed> $actor @param array<string, mixed> $student */
+    /**
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $student
+     */
     public function assertCanManageStudent(array $actor, array $student): void
     {
         if (($student['role'] ?? null) !== 'student') {
