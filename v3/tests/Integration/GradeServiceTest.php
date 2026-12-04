@@ -63,9 +63,13 @@ final class GradeServiceTest extends TestCase
 
     protected function tearDown(): void
     {
+        if (isset($this->student['id'])) {
+            $deleteStudent = $this->pdo->prepare('DELETE FROM users WHERE id = ?');
+            $deleteStudent->execute([$this->student['id']]);
+        }
         if (isset($this->teacher['id'])) {
-            $delete = $this->pdo->prepare('DELETE FROM users WHERE id IN (?, ?)');
-            $delete->execute([$this->teacher['id'], $this->student['id']]);
+            $deleteTeacher = $this->pdo->prepare('DELETE FROM users WHERE id = ?');
+            $deleteTeacher->execute([$this->teacher['id']]);
         }
         if (isset($this->subjectId)) {
             $delete = $this->pdo->prepare('DELETE FROM subjects WHERE id = ?');
