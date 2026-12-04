@@ -11,6 +11,7 @@ final class AuditLogRepository
     {
     }
 
+    /** @param array<string, mixed> $metadata */
     public function record(?int $actorId, string $action, string $entityType, ?int $entityId, array $metadata = []): void
     {
         $statement = $this->pdo->prepare(
