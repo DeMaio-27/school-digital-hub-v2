@@ -36,6 +36,27 @@ final class UserRepository
         return $user === false ? null : $user;
     }
 
+    /** @return array<string, mixed>|null */
+    public function findForAuthentication(string $email): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id, email, password_hash, first_name, last_name, role, class_name
+             FROM users WHERE email = :email AND active = 1 LIMIT 1'
+        );
+        $statement->execute(['email' => $email]);
+        $user = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return $user === false ? null : $user;
+    }
+
+    public function updateLastLogin(int $userId): void
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE users SET last_login_at = NOW() WHERE id = :id'
+        );
+        $statement->execute(['id' => $userId]);
+    }
+
     public function updatePassword(int $userId, string $passwordHash): void
     {
         $statement = $this->pdo->prepare(
