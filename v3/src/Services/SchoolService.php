@@ -66,7 +66,10 @@ final class SchoolService
     }
 
     /** @param array<string, mixed> $actor */
-    /** @param array<string, mixed> $actor @param array<string, mixed> $input */
+    /**
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $input
+     */
     public function createAttendance(array $actor, array $input): int
     {
         $student = $this->students->findActiveStudent((int) ($input['student_id'] ?? 0));
@@ -117,7 +120,10 @@ final class SchoolService
     }
 
     /** @param array<string, mixed> $actor */
-    /** @param array<string, mixed> $actor @param array<string, mixed> $input */
+    /**
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $input
+     */
     public function createAssessment(array $actor, array $input): int
     {
         $className = trim((string) ($input['class_name'] ?? ''));
@@ -173,8 +179,14 @@ final class SchoolService
         }
     }
 
-    /** @param array<string, mixed> $actor @param array<string, mixed> $input */
-    /** @param array<string, mixed> $actor @param array<string, mixed> $input */
+    /**
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $input
+     */
+    /**
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $input
+     */
     public function sendMessage(array $actor, array $input): int
     {
         $recipientId = filter_var($input['recipient_id'] ?? null, FILTER_VALIDATE_INT);
