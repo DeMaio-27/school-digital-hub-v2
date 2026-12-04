@@ -38,7 +38,7 @@ MySQL DDL is not transactionally reversible. Migrations must therefore be writte
 
 ## Quality gates
 
-GitHub Actions runs Composer validation, PHP syntax checks, schema setup, migrations, PHPUnit unit/integration tests, PHPStan and PHP-CS-Fixer checks against a disposable MySQL service.
+GitHub Actions runs Composer validation, PHP syntax checks, schema setup, migrations (including a repeat run to verify idempotence), PHPUnit unit/integration tests and PHPStan against a disposable MySQL service. PHP-CS-Fixer checks formatting on every quality run; a push-triggered workflow also applies the formatter and commits any required formatting changes back to the working branch. Developers can run `composer format` locally to apply the same rules.
 
 ## Known migration work
 
