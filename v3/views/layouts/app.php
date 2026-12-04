@@ -24,7 +24,7 @@ table{width:100%;border-collapse:collapse;display:block;overflow-x:auto}th,td{te
 <?php if($user):?><a href="?">Dashboard</a><a href="?page=grades">Voti</a><a href="?page=attendance">Presenze</a><a href="?page=assessments">Verifiche</a><a href="?page=messages">Messaggi</a><a href="?page=notifications">Notifiche</a>
 <?php if(in_array($user['role'],['teacher','admin'],true)):?><a href="?page=manage">Gestione</a><?php endif?>
 <?php if($user['role']==='admin'):?><a href="?page=accounts">Account</a><a href="?page=audit">Audit log</a><?php endif?>
-<a href="?page=profile">Profilo</a><a href="?page=logout">Esci</a><?php else:?><a href="?page=login">Accedi</a><?php endif?></div></nav>
+<a href="?page=profile">Profilo</a><form method="post" class="inline"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="logout"><button type="submit">Esci</button></form><?php else:?><a href="?page=login">Accedi</a><?php endif?></div></nav>
 <?php if($flash):?><div class="notice"><?=h($flash)?></div><?php endif?>
 <?php if($error):?><div class="error"><?=h($error)?></div><?php endif?>
 <?=$content?>

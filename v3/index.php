@@ -1,8 +1,23 @@
 <?php
+
 declare(strict_types=1);
-$configFile=__DIR__.'/config.local.php';
-$configPath=is_file($configFile)?$configFile:__DIR__.'/config.php';
-$config=require $configPath;
+
+use App\Controllers\AccountController;
+use App\Controllers\AuditController;
+use App\Controllers\AuthenticationController;
+use App\Controllers\GradeController;
+use App\Controllers\NotificationController;
+use App\Controllers\SchoolController;
+use App\Database\ConnectionFactory;
+use App\Http\Router;
+use App\Repositories\AuditLogRepository;
+use App\Repositories\NotificationRepository;
+use App\Repositories\UserRepository;
+use App\Security\CsrfToken;
+use App\Support\View;
+
+$configFile = __DIR__ . '/config.local.php';
+$config = require (is_file($configFile) ? $configFile : __DIR__ . '/config.php');
 
 spl_autoload_register(static function (string $class): void {
     $prefix = 'App\\';
@@ -19,62 +34,349 @@ spl_autoload_register(static function (string $class): void {
 });
 
 session_name($config['session_name']);
-session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off','httponly'=>true,'samesite'=>'Lax']);
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
 session_start();
-try {$db=\App\Database\ConnectionFactory::create($config);}
-catch(Throwable $e){http_response_code(503);exit('Database non disponibile. Verifica v3/config.local.php e avvia v3/install.php.');}
-function h($value): string
+
+try {
+    $db = ConnectionFactory::create($config);
+} catch (Throwable $exception) {
+    http_response_code(503);
+    exit('Database non disponibile. Verifica v3/config.local.php e avvia v3/install.php.');
+}
+
+function h(mixed $value): string
 {
     return \App\Support\Html::escape($value);
 }
 
 function csrf(): string
 {
-    return \App\Security\CsrfToken::issue();
+    return CsrfToken::issue();
 }
 
 function check_csrf(): void
 {
-    if (!\App\Security\CsrfToken::validate($_POST['_csrf'] ?? null)) {
+    if (!CsrfToken::validate($_POST['_csrf'] ?? null)) {
         http_response_code(419);
         exit('Sessione scaduta. Ricarica la pagina e riprova.');
     }
 }
-function me():?array{return $_SESSION['user']??null;}
-function require_user():array{if(!me()){header('Location: ?page=login');exit;}return me();}
-function require_role(array $roles):array{$u=require_user();if(!in_array($u['role'],$roles,true)){http_response_code(403);exit('Permessi insufficienti.');}return $u;}
-function go(string $page='home'):never{header('Location: ?page='.rawurlencode($page));exit;}
-function flash(string $msg):void{$_SESSION['_flash']=$msg;}
-function layout(string $title,string $content):void{$u=me();$msg=$_SESSION['_flash']??'';unset($_SESSION['_flash']);?><!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=h($title)?> · School Digital Hub</title><style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#141d31;--line:#26334d;--text:#eef3ff;--muted:#a6b2ca;--blue:#7297ff;--green:#4bd6a0}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,sans-serif}a{color:var(--blue);text-decoration:none}.shell{max-width:1180px;margin:auto;padding:24px}.nav{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}.brand{font-size:20px;font-weight:800;color:white}.links{display:flex;gap:14px;flex-wrap:wrap}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}.muted{color:var(--muted)}h1{font-size:30px;margin:24px 0 5px}h2{font-size:19px;margin-top:0}label{display:block;color:var(--muted);margin:12px 0 5px}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#0d1527;color:var(--text);font:inherit}button,.btn{border:0;border-radius:9px;padding:10px 15px;background:#557ef0;color:white;font-weight:700;cursor:pointer;display:inline-block;margin-top:12px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line)}th{color:var(--muted)}.notice{background:#183c36;border:1px solid #286a5c;padding:12px;border-radius:9px;margin:15px 0}.error{background:#49232c;padding:12px;border-radius:9px}.stat{font-size:30px;font-weight:800;color:var(--blue)}form.inline{display:inline}.small{font-size:13px}@media(max-width:600px){.shell{padding:14px}h1{font-size:25px}table{font-size:13px}}
-</style></head><body><div class="shell"><nav class="nav"><a class="brand" href="?">🏫 School Digital Hub</a><div class="links"><?php if($u):?><a href="?">Dashboard</a><a href="?page=grades">Voti</a><a href="?page=attendance">Presenze</a><a href="?page=assessments">Verifiche</a><a href="?page=messages">Messaggi</a><a href="?page=notifications">Notifiche</a><?php if(in_array($u['role'],['teacher','admin'],true)):?><a href="?page=manage">Gestione</a><?php endif?><?php if($u['role']==='admin'):?><a href="?page=accounts">Account</a><a href="?page=audit">Audit log</a><?php endif?><a href="?page=profile">Profilo</a><a href="?page=logout">Esci</a><?php else:?><a href="?page=login">Accedi</a><?php endif?></div></nav><?php if($msg):?><div class="notice"><?=h($msg)?></div><?php endif?><?=$content?><footer class="muted small" style="margin-top:40px">School Digital Hub v3 · Demo didattica · Non utilizzare con dati personali reali senza ulteriori verifiche di sicurezza e conformità.</footer></div></body></html><?php }
-$page=$_GET['page']??'home';$error='';
-if($page==='logout'){$_SESSION=[];session_destroy();go('login');}
-if($_SERVER['REQUEST_METHOD']==='POST'){
- check_csrf();$action=$_POST['action']??'';
- try{
-  if($action==='login'){$authenticated=(new \App\Controllers\AuthenticationController($db))->authenticate((string)($_POST['email']??''),(string)($_POST['password']??''));if($authenticated!==null){session_regenerate_id(true);$_SESSION['user']=$authenticated;\App\Security\CsrfToken::invalidate();flash('Accesso effettuato.');go();}throw new RuntimeException('Credenziali non valide.');}
-  $u=require_user();
-  if($action==='account_create'){require_role(['admin']);(new \App\Controllers\AccountController($db))->create($u,$_POST);flash('Account creato.');go('accounts');}
-  if($action==='teacher_assignment'){require_role(['admin']);(new \App\Controllers\AccountController($db))->assignTeacher($u,(int)$_POST['teacher_id'],(string)$_POST['class_name']);flash('Classe assegnata al docente.');go('accounts');}
-  if($action==='change_password'){(new \App\Controllers\AccountController($db))->changePassword($u,(string)($_POST['current_password']??''),(string)($_POST['new_password']??''));session_regenerate_id(true);flash('Password aggiornata.');go('profile');}
-  if($action==='grade'){require_role(['teacher','admin']);(new \App\Controllers\GradeController($db))->create($u,$_POST);flash('Voto registrato.');go('manage');}
-  if($action==='attendance'){require_role(['teacher','admin']);(new \App\Controllers\SchoolController($db))->createAttendance($u,$_POST);flash('Presenza aggiornata.');go('manage');}
-  if($action==='assessment'){require_role(['teacher','admin']);(new \App\Controllers\SchoolController($db))->createAssessment($u,$_POST);flash('Verifica pubblicata.');go('manage');}
-  if($action==='message'){(new \App\Controllers\SchoolController($db))->sendMessage($u,$_POST);flash('Messaggio inviato.');go('messages');}
-  if($action==='notification_read'){$notificationController=new \App\Controllers\NotificationController(new \App\Repositories\NotificationRepository($db));$notificationController->markRead((int)$_POST['id'],(int)$u['id']);go('notifications');}
-  if($action==='read'){(new \App\Controllers\SchoolController($db))->markMessageRead((int)$_POST['id'],(int)$u['id']);go('messages');}
- }catch(Throwable $e){$error=($e instanceof RuntimeException || $e instanceof \DomainException)?$e->getMessage():'Operazione non riuscita. Controlla i dati inseriti.';}
+
+/** @return array<string, mixed>|null */
+function current_user(): ?array
+{
+    return is_array($_SESSION['user'] ?? null) ? $_SESSION['user'] : null;
 }
-if($page==='login'){ob_start();?><h1>Accedi</h1><p class="muted">Entra nella tua area scolastica.</p><?php if($error):?><div class="error"><?=h($error)?></div><?php endif?><form method="post"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="login"><label>Email</label><input type="email" name="email" required autocomplete="username"><label>Password</label><input type="password" name="password" required autocomplete="current-password"><button>Accedi</button></form><?php layout('Accedi',ob_get_clean());exit;}
-$u=require_user();
-if($page==='home'){$dashboard=(new \App\Controllers\SchoolController($db))->dashboard($u);ob_start();?><h1>Ciao, <?=h($u['first_name'])?> 👋</h1><p class="muted"><?=h(ucfirst($u['role']))?><?= $u['class_name']?' · Classe '.h($u['class_name']):'' ?></p><div class="grid"><?php if($u['role']==='student'){?><div class="card"><div class="muted">Media voti</div><div class="stat"><?=h($dashboard['average']?:'—')?></div></div><div class="card"><div class="muted">Presenze registrate</div><div class="stat"><?=h($dashboard['presences'])?></div></div><?php }else{?><div class="card"><div class="muted">Studenti attivi</div><div class="stat"><?=h($dashboard['student_count'])?></div></div><?php }?><div class="card"><div class="muted">Account</div><strong><?=h($u['email'])?></strong><p><a href="?page=profile">Visualizza profilo →</a></p></div></div><div class="card"><h2>Prossime verifiche</h2><?php if(!$dashboard['upcoming']):?><p class="muted">Nessuna verifica in programma.</p><?php else:?><table><tr><th>Data</th><th>Materia</th><th>Attività</th></tr><?php foreach($dashboard['upcoming'] as $r):?><tr><td><?=h($r['due_date'])?></td><td><?=h($r['subject'])?></td><td><?=h($r['title'])?></td></tr><?php endforeach?></table><?php endif?></div><?php layout('Dashboard',ob_get_clean());exit;}if($page==='grades'){require_role(['student']);$rows=(new \App\Controllers\SchoolController($db))->grades((int)$u['id']);ob_start();?><h1>I tuoi voti</h1><div class="card"><table><tr><th>Data</th><th>Materia</th><th>Tipo</th><th>Voto</th><th>Note</th></tr><?php foreach($rows as $r):?><tr><td><?=h($r['graded_on'])?></td><td><?=h($r['subject'])?></td><td><?=h($r['kind'])?></td><td><?=h($r['grade'])?></td><td><?=h($r['notes'])?></td></tr><?php endforeach?></table><?php if(!$rows):?><p class="muted">Nessun voto registrato.</p><?php endif?></div><?php layout('Voti',ob_get_clean());exit;}if($page==='attendance'){require_role(['student']);$rows=(new \App\Controllers\SchoolController($db))->attendance((int)$u['id']);ob_start();?><h1>Registro presenze</h1><div class="card"><table><tr><th>Data</th><th>Stato</th><th>Note</th></tr><?php foreach($rows as $r):?><tr><td><?=h($r['attendance_date'])?></td><td><?=h($r['status'])?></td><td><?=h($r['note'])?></td></tr><?php endforeach?></table><?php if(!$rows):?><p class="muted">Nessuna registrazione.</p><?php endif?></div><?php layout('Presenze',ob_get_clean());exit;}if($page==='assessments'){require_role(['student']);$rows=(new \App\Controllers\SchoolController($db))->assessments((string)($u['class_name']??''));ob_start();?><h1>Verifiche</h1><div class="card"><table><tr><th>Data</th><th>Materia</th><th>Titolo</th><th>Dettagli</th></tr><?php foreach($rows as $r):?><tr><td><?=h($r['due_date'])?></td><td><?=h($r['subject'])?></td><td><?=h($r['title'])?></td><td><?=h($r['details'])?></td></tr><?php endforeach?></table></div><?php layout('Verifiche',ob_get_clean());exit;}if($page==='notifications'){$notificationController=new \App\Controllers\NotificationController(new \App\Repositories\NotificationRepository($db));$notifications=$notificationController->index((int)$u['id']);ob_start();?><h1>Notifiche</h1><div class="card"><?php if(!$notifications):?><p class="muted">Non ci sono nuove notifiche.</p><?php else:?><?php foreach($notifications as $notification):?><article style="border-bottom:1px solid var(--line);padding:12px 0"><strong><?=h($notification['title'])?></strong><p><?=h($notification['body'])?></p><p class="muted small"><?=h($notification['created_at'])?></p><form method="post"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="notification_read"><input type="hidden" name="id" value="<?=h($notification['id'])?>"><button>Segna come letta</button></form></article><?php endforeach?><?php endif?></div><?php layout('Notifiche',ob_get_clean());exit;}
-if($page==='messages'){$messageData=(new \App\Controllers\SchoolController($db))->inbox($u);$rows=$messageData['messages'];$recipients=$messageData['recipients'];ob_start();?><h1>Messaggi</h1><div class="grid"><div class="card"><h2>Nuovo messaggio</h2><form method="post"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="message"><label>Destinatario</label><select name="recipient_id" required><?php foreach($recipients as $r):?><option value="<?=h($r['id'])?>"><?=h($r['first_name'].' '.$r['last_name'].' · '.$r['role'])?></option><?php endforeach?></select><label>Oggetto</label><input name="subject" required maxlength="180"><label>Messaggio</label><textarea name="body" required rows="4"></textarea><button>Invia</button></form></div><div class="card"><h2>Posta in arrivo</h2><?php foreach($rows as $r):?><article style="border-bottom:1px solid var(--line);padding:10px 0"><strong><?=h($r['subject'])?></strong><p class="muted small">Da <?=h($r['first_name'].' '.$r['last_name'])?> · <?=h($r['created_at'])?></p><p><?=nl2br(h($r['body']))?></p><?php if(!$r['read_at']):?><form method="post"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="read"><input type="hidden" name="id" value="<?=h($r['id'])?>"><button>Segna come letto</button></form><?php endif?></article><?php endforeach?></div></div><?php layout('Messaggi',ob_get_clean());exit;}if($page==='manage'){require_role(['teacher','admin']);$manageData=(new \App\Controllers\SchoolController($db))->managementData($u);$students=$manageData['students'];$subjects=$manageData['subjects'];$gradeRows=$manageData['grades'];$attendanceRows=$manageData['attendance'];$assessmentRows=$manageData['assessments'];ob_start();?><h1>Gestione didattica</h1><?php if($error):?><div class="error"><?=h($error)?></div><?php endif?><div class="grid"><div class="card"><h2>Registra un voto</h2><form method="post"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="grade"><label>Studente</label><select name="student_id" required><?php foreach($students as $s):?><option value="<?=h($s['id'])?>"><?=h($s['last_name'].' '.$s['first_name'].' · '.$s['class_name'])?></option><?php endforeach?></select><label>Materia</label><select name="subject_id"><?php foreach($subjects as $s):?><option value="<?=h($s['id'])?>"><?=h($s['name'])?></option><?php endforeach?></select><label>Voto (1–10)</label><input type="number" name="grade" min="1" max="10" step=".25" required><label>Tipologia</label><select name="kind"><option value="written">Scritto</option><option value="oral">Orale</option><option value="practical">Pratico</option></select><label>Data</label><input type="date" name="graded_on" value="<?=date('Y-m-d')?>" required><label>Note</label><input name="notes" maxlength="500"><button>Salva voto</button></form></div><div class="card"><h2>Registra una presenza</h2><form method="post"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="attendance"><label>Studente</label><select name="student_id"><?php foreach($students as $s):?><option value="<?=h($s['id'])?>"><?=h($s['last_name'].' '.$s['first_name'].' · '.$s['class_name'])?></option><?php endforeach?></select><label>Data</label><input type="date" name="attendance_date" value="<?=date('Y-m-d')?>" required><label>Stato</label><select name="status"><option value="present">Presente</option><option value="absent">Assente</option><option value="excused">Giustificato</option></select><label>Note</label><input name="note" maxlength="500"><button>Salva presenza</button></form></div><div class="card"><h2>Pubblica verifica</h2><form method="post"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="assessment"><label>Classe</label><input name="class_name" required maxlength="30"><label>Materia</label><select name="subject_id"><?php foreach($subjects as $s):?><option value="<?=h($s['id'])?>"><?=h($s['name'])?></option><?php endforeach?></select><label>Titolo</label><input name="title" required maxlength="180"><label>Data</label><input type="date" name="due_date" required><label>Dettagli</label><textarea name="details" rows="3"></textarea><button>Pubblica</button></form></div></div>
-<div class="card"><h2>Voti registrati</h2><?php if(!$gradeRows):?><p class="muted">Nessun voto registrato.</p><?php else:?><table><tr><th>Data</th><th>Studente</th><th>Classe</th><th>Materia</th><th>Voto</th><th>Tipo</th><th>Inserito da</th></tr><?php foreach($gradeRows as $r):?><tr><td><?=h($r['graded_on'])?></td><td><?=h($r['last_name'].' '.$r['first_name'])?></td><td><?=h($r['class_name'])?></td><td><?=h($r['subject'])?></td><td><strong><?=h($r['grade'])?></strong></td><td><?=h($r['kind'])?></td><td><?=h($r['teacher_first'].' '.$r['teacher_last'])?></td></tr><?php endforeach?></table><?php endif?></div>
-<div class="card"><h2>Registro presenze</h2><?php if(!$attendanceRows):?><p class="muted">Nessuna presenza registrata.</p><?php else:?><table><tr><th>Data</th><th>Studente</th><th>Classe</th><th>Stato</th><th>Note</th><th>Inserito da</th></tr><?php foreach($attendanceRows as $r):?><tr><td><?=h($r['attendance_date'])?></td><td><?=h($r['last_name'].' '.$r['first_name'])?></td><td><?=h($r['class_name'])?></td><td><?=h($r['status'])?></td><td><?=h($r['note'])?></td><td><?=h($r['teacher_first'].' '.$r['teacher_last'])?></td></tr><?php endforeach?></table><?php endif?></div>
-<div class="card"><h2>Verifiche pubblicate</h2><?php if(!$assessmentRows):?><p class="muted">Nessuna verifica pubblicata.</p><?php else:?><table><tr><th>Data</th><th>Classe</th><th>Materia</th><th>Titolo</th><th>Dettagli</th><th>Pubblicata da</th></tr><?php foreach($assessmentRows as $r):?><tr><td><?=h($r['due_date'])?></td><td><?=h($r['class_name'])?></td><td><?=h($r['subject'])?></td><td><?=h($r['title'])?></td><td><?=h($r['details'])?></td><td><?=h($r['teacher_first'].' '.$r['teacher_last'])?></td></tr><?php endforeach?></table><?php endif?></div>
-<?php layout('Gestione',ob_get_clean());exit;}
-if($page==='audit'){require_role(['admin']);$auditRows=(new \App\Controllers\AuditController(new \App\Repositories\AuditLogRepository($db)))->index();ob_start();?><h1>Registro attività</h1><div class="card"><?php if(!$auditRows):?><p class="muted">Nessuna attività registrata.</p><?php else:?><table><tr><th>Data</th><th>Utente</th><th>Azione</th><th>Entità</th><th>ID</th><th>Dettagli</th></tr><?php foreach($auditRows as $entry):?><tr><td><?=h($entry['created_at'])?></td><td><?=h(trim(($entry['first_name']??'').' '.($entry['last_name']??''))?:($entry['actor_email']??'Account eliminato'))?></td><td><?=h($entry['action'])?></td><td><?=h($entry['entity_type'])?></td><td><?=h($entry['entity_id']??'—')?></td><td><?=h($entry['metadata']??'—')?></td></tr><?php endforeach?></table><?php endif?></div><?php layout('Audit log',ob_get_clean());exit;}
-if($page==='accounts'){require_role(['admin']);$accountController=new \App\Controllers\AccountController($db);$accountRows=$accountController->index();$teachers=array_values(array_filter($accountRows,static fn(array $account):bool=>$account['role']==='teacher'));ob_start();?><h1>Gestione account</h1><div class="grid"><div class="card"><h2>Crea account</h2><form method="post"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="account_create"><label>Nome</label><input name="first_name" required maxlength="80"><label>Cognome</label><input name="last_name" required maxlength="80"><label>Email</label><input type="email" name="email" required maxlength="190"><label>Ruolo</label><select name="role"><option value="student">Studente</option><option value="teacher">Docente</option><option value="admin">Amministratore</option></select><label>Classe</label><input name="class_name" maxlength="30"><label>Password iniziale (almeno 12 caratteri)</label><input type="password" name="password" minlength="12" required><button>Crea account</button></form></div><div class="card"><h2>Assegna classe a un docente</h2><form method="post"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="teacher_assignment"><label>Docente</label><select name="teacher_id" required><?php foreach($teachers as $teacher):?><option value="<?=h($teacher['id'])?>"><?=h($teacher['last_name'].' '.$teacher['first_name'])?></option><?php endforeach?></select><label>Classe</label><input name="class_name" required maxlength="30"><button>Assegna classe</button></form></div></div><div class="card"><h2>Account registrati</h2><table><tr><th>Nome</th><th>Email</th><th>Ruolo</th><th>Classe</th><th>Stato</th></tr><?php foreach($accountRows as $account):?><tr><td><?=h($account['first_name'].' '.$account['last_name'])?></td><td><?=h($account['email'])?></td><td><?=h($account['role'])?></td><td><?=h($account['class_name']??'—')?></td><td><?=((int)$account['active']===1)?'Attivo':'Disattivato'?></td></tr><?php endforeach?></table></div><?php layout('Account',ob_get_clean());exit;}
-if($page==='profile'){ob_start();?><h1>Profilo</h1><div class="card"><p><span class="muted">Nome</span><br><?=h($u['first_name'].' '.$u['last_name'])?></p><p><span class="muted">Email</span><br><?=h($u['email'])?></p><p><span class="muted">Ruolo</span><br><?=h($u['role'])?></p><p><span class="muted">Classe</span><br><?=h($u['class_name']??'—')?></p></div><div class="card"><h2>Cambia password</h2><form method="post"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="change_password"><label>Password attuale</label><input type="password" name="current_password" required autocomplete="current-password"><label>Nuova password (almeno 12 caratteri)</label><input type="password" name="new_password" minlength="12" required autocomplete="new-password"><button>Aggiorna password</button></form></div><?php layout('Profilo',ob_get_clean());exit;}
-http_response_code(404);layout('Non trovato','<h1>Pagina non trovata</h1><a href="?">Torna alla dashboard</a>');
+
+/** @return array<string, mixed> */
+function require_user(PDO $db): array
+{
+    $sessionUser = current_user();
+    if ($sessionUser === null) {
+        header('Location: ?page=login');
+        exit;
+    }
+
+    $freshUser = (new UserRepository($db))->findById((int) $sessionUser['id']);
+    if ($freshUser === null || (int) ($freshUser['active'] ?? 0) !== 1) {
+        $_SESSION = [];
+        session_destroy();
+        header('Location: ?page=login');
+        exit;
+    }
+
+    $_SESSION['user'] = $freshUser;
+
+    return $freshUser;
+}
+
+/**
+ * @param list<string> $roles
+ * @return array<string, mixed>
+ */
+function require_role(PDO $db, array $roles): array
+{
+    $user = require_user($db);
+    if (!in_array($user['role'], $roles, true)) {
+        http_response_code(403);
+        exit('Permessi insufficienti.');
+    }
+
+    return $user;
+}
+
+function go(string $page = 'home'): never
+{
+    header('Location: ?page=' . rawurlencode($page));
+    exit;
+}
+
+function flash(string $message): void
+{
+    $_SESSION['_flash'] = $message;
+}
+
+function consume_flash(): ?string
+{
+    $message = $_SESSION['_flash'] ?? null;
+    unset($_SESSION['_flash']);
+
+    return is_string($message) ? $message : null;
+}
+
+$view = new View(__DIR__ . '/views');
+$error = '';
+
+/** @param array<string, mixed> $data */
+$render = static function (string $page, string $title, array $data = []) use ($view, &$error): void {
+    $content = $view->render('pages/' . $page, $data);
+    echo $view->render('layouts/app', [
+        'title' => $title,
+        'content' => $content,
+        'user' => current_user(),
+        'flash' => consume_flash(),
+        'error' => $data['error'] ?? $error,
+    ]);
+};
+
+$router = new Router();
+
+$router->post('login', static function () use ($db): void {
+    $user = (new AuthenticationController($db))->authenticate(
+        (string) ($_POST['email'] ?? ''),
+        (string) ($_POST['password'] ?? '')
+    );
+
+    if ($user === null) {
+        throw new RuntimeException('Credenziali non valide.');
+    }
+
+    session_regenerate_id(true);
+    $_SESSION['user'] = $user;
+    CsrfToken::invalidate();
+    flash('Accesso effettuato.');
+    go();
+});
+
+$router->post('logout', static function (): void {
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $parameters = session_get_cookie_params();
+        setcookie(session_name(), '', [
+            'expires' => time() - 42000,
+            'path' => $parameters['path'],
+            'domain' => $parameters['domain'],
+            'secure' => $parameters['secure'],
+            'httponly' => $parameters['httponly'],
+            'samesite' => $parameters['samesite'] ?? 'Lax',
+        ]);
+    }
+
+    session_destroy();
+    header('Location: ?page=login');
+    exit;
+});
+
+$router->post('account_create', static function () use ($db): void {
+    $actor = require_role($db, ['admin']);
+    (new AccountController($db))->create($actor, $_POST);
+    flash('Account creato.');
+    go('accounts');
+});
+
+$router->post('teacher_assignment', static function () use ($db): void {
+    $actor = require_role($db, ['admin']);
+    (new AccountController($db))->assignTeacher(
+        $actor,
+        (int) ($_POST['teacher_id'] ?? 0),
+        (string) ($_POST['class_name'] ?? '')
+    );
+    flash('Classe assegnata al docente.');
+    go('accounts');
+});
+
+$router->post('account_status', static function () use ($db): void {
+    $actor = require_role($db, ['admin']);
+    $active = (string) ($_POST['active'] ?? '0') === '1';
+    (new AccountController($db))->setActive($actor, (int) ($_POST['user_id'] ?? 0), $active);
+    flash($active ? 'Account riattivato.' : 'Account disattivato e token revocati.');
+    go('accounts');
+});
+
+$router->post('api_token_revoke', static function () use ($db): void {
+    $actor = require_role($db, ['admin']);
+    (new AccountController($db))->revokeApiToken($actor, (int) ($_POST['token_id'] ?? 0));
+    flash('Token API revocato.');
+    go('accounts');
+});
+
+$router->post('change_password', static function () use ($db): void {
+    $actor = require_user($db);
+    (new AccountController($db))->changePassword(
+        $actor,
+        (string) ($_POST['current_password'] ?? ''),
+        (string) ($_POST['new_password'] ?? '')
+    );
+    session_regenerate_id(true);
+    flash('Password aggiornata.');
+    go('profile');
+});
+
+$router->post('grade', static function () use ($db): void {
+    $actor = require_role($db, ['teacher', 'admin']);
+    (new GradeController($db))->create($actor, $_POST);
+    flash('Voto registrato.');
+    go('manage');
+});
+
+$router->post('attendance', static function () use ($db): void {
+    $actor = require_role($db, ['teacher', 'admin']);
+    (new SchoolController($db))->createAttendance($actor, $_POST);
+    flash('Presenza aggiornata.');
+    go('manage');
+});
+
+$router->post('assessment', static function () use ($db): void {
+    $actor = require_role($db, ['teacher', 'admin']);
+    (new SchoolController($db))->createAssessment($actor, $_POST);
+    flash('Verifica pubblicata.');
+    go('manage');
+});
+
+$router->post('message', static function () use ($db): void {
+    $actor = require_user($db);
+    (new SchoolController($db))->sendMessage($actor, $_POST);
+    flash('Messaggio inviato.');
+    go('messages');
+});
+
+$router->post('notification_read', static function () use ($db): void {
+    $actor = require_user($db);
+    $controller = new NotificationController(new NotificationRepository($db));
+    $controller->markRead((int) ($_POST['id'] ?? 0), (int) $actor['id']);
+    go('notifications');
+});
+
+$router->post('read', static function () use ($db): void {
+    $actor = require_user($db);
+    (new SchoolController($db))->markMessageRead((int) ($_POST['id'] ?? 0), (int) $actor['id']);
+    go('messages');
+});
+
+$router->get('login', static function () use ($render, &$error): void {
+    $render('login', 'Accedi', ['error' => $error]);
+});
+
+$router->get('home', static function () use ($db, $render): void {
+    $user = require_user($db);
+    $dashboard = (new SchoolController($db))->dashboard($user);
+    $render('home', 'Dashboard', ['u' => $user, 'dashboard' => $dashboard]);
+});
+
+$router->get('grades', static function () use ($db, $render): void {
+    $user = require_role($db, ['student']);
+    $rows = (new SchoolController($db))->grades((int) $user['id']);
+    $render('grades', 'Voti', ['rows' => $rows]);
+});
+
+$router->get('attendance', static function () use ($db, $render): void {
+    $user = require_role($db, ['student']);
+    $rows = (new SchoolController($db))->attendance((int) $user['id']);
+    $render('attendance', 'Presenze', ['rows' => $rows]);
+});
+
+$router->get('assessments', static function () use ($db, $render): void {
+    $user = require_role($db, ['student']);
+    $rows = (new SchoolController($db))->assessments((string) ($user['class_name'] ?? ''));
+    $render('assessments', 'Verifiche', ['rows' => $rows]);
+});
+
+$router->get('notifications', static function () use ($db, $render): void {
+    $user = require_user($db);
+    $controller = new NotificationController(new NotificationRepository($db));
+    $notifications = $controller->index((int) $user['id']);
+    $render('notifications', 'Notifiche', ['notifications' => $notifications]);
+});
+
+$router->get('messages', static function () use ($db, $render): void {
+    $user = require_user($db);
+    $data = (new SchoolController($db))->inbox($user);
+    $render('messages', 'Messaggi', ['rows' => $data['messages'], 'recipients' => $data['recipients']]);
+});
+
+$router->get('manage', static function () use ($db, $render, &$error): void {
+    $user = require_role($db, ['teacher', 'admin']);
+    $data = (new SchoolController($db))->managementData($user);
+    $render('manage', 'Gestione', [
+        'u' => $user,
+        'error' => $error,
+        'students' => $data['students'],
+        'subjects' => $data['subjects'],
+        'gradeRows' => $data['grades'],
+        'attendanceRows' => $data['attendance'],
+        'assessmentRows' => $data['assessments'],
+    ]);
+});
+
+$router->get('audit', static function () use ($db, $render): void {
+    require_role($db, ['admin']);
+    $rows = (new AuditController(new AuditLogRepository($db)))->index();
+    $render('audit', 'Audit log', ['auditRows' => $rows]);
+});
+
+$router->get('accounts', static function () use ($db, $render): void {
+    $user = require_role($db, ['admin']);
+    $controller = new AccountController($db);
+    $accounts = $controller->index();
+    $teachers = array_values(array_filter(
+        $accounts,
+        static fn (array $account): bool => $account['role'] === 'teacher'
+    ));
+
+    $render('accounts', 'Account', [
+        'u' => $user,
+        'accountRows' => $accounts,
+        'teachers' => $teachers,
+        'tokenRows' => $controller->tokens(),
+    ]);
+});
+
+$router->get('profile', static function () use ($db, $render): void {
+    $user = require_user($db);
+    $render('profile', 'Profilo', ['u' => $user]);
+});
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    check_csrf();
+    $action = (string) ($_POST['action'] ?? '');
+    try {
+        if (!$router->dispatch('POST', $action)) {
+            throw new DomainException('Operazione non riconosciuta.');
+        }
+    } catch (Throwable $exception) {
+        $error = $exception instanceof RuntimeException || $exception instanceof DomainException
+            ? $exception->getMessage()
+            : 'Operazione non riuscita. Controlla i dati inseriti.';
+        $_GET['page'] = match ($action) {
+            'login', 'logout' => 'login',
+            'account_create', 'teacher_assignment', 'account_status', 'api_token_revoke' => 'accounts',
+            'change_password' => 'profile',
+            'grade', 'attendance', 'assessment' => 'manage',
+            'message', 'read' => 'messages',
+            'notification_read' => 'notifications',
+            default => 'home',
+        };
+    }
+}
+
+$page = (string) ($_GET['page'] ?? 'home');
+if (!$router->dispatch('GET', $page)) {
+    http_response_code(404);
+    $render('not_found', 'Non trovato');
+}
