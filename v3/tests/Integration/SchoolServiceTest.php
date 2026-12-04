@@ -83,14 +83,15 @@ final class SchoolServiceTest extends TestCase
         $ids = array_values(array_filter($ids, static fn (int $id): bool => $id > 0));
         if ($ids !== []) {
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
-            foreach ([
-                "DELETE FROM grades WHERE student_id IN ({$placeholders}) OR teacher_id IN ({$placeholders})",
-                "DELETE FROM attendance WHERE student_id IN ({$placeholders}) OR teacher_id IN ({$placeholders})",
-                "DELETE FROM assessments WHERE teacher_id IN ({$placeholders})",
-                "DELETE FROM messages WHERE sender_id IN ({$placeholders}) OR recipient_id IN ({$placeholders})",
-            ] as $sql) {
+            $cleanup = [
+                ["DELETE FROM grades WHERE student_id IN ({$placeholders}) OR teacher_id IN ({$placeholders})", [...$ids, ...$ids]],
+                ["DELETE FROM attendance WHERE student_id IN ({$placeholders}) OR teacher_id IN ({$placeholders})", [...$ids, ...$ids]],
+                ["DELETE FROM assessments WHERE teacher_id IN ({$placeholders})", $ids],
+                ["DELETE FROM messages WHERE sender_id IN ({$placeholders}) OR recipient_id IN ({$placeholders})", [...$ids, ...$ids]],
+            ];
+            foreach ($cleanup as [$sql, $parameters]) {
                 $statement = $this->pdo->prepare($sql);
-                $statement->execute([...$ids, ...$ids]);
+                $statement->execute($parameters);
             }
             $delete = $this->pdo->prepare("DELETE FROM users WHERE id IN ({$placeholders})");
             $delete->execute($ids);
