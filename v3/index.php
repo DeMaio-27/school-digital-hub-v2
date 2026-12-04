@@ -64,7 +64,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   if($action==='message'){(new \App\Controllers\SchoolController($db))->sendMessage($u,$_POST);flash('Messaggio inviato.');go('messages');}
   if($action==='notification_read'){$notificationController=new \App\Controllers\NotificationController(new \App\Repositories\NotificationRepository($db));$notificationController->markRead((int)$_POST['id'],(int)$u['id']);go('notifications');}
   if($action==='read'){(new \App\Controllers\SchoolController($db))->markMessageRead((int)$_POST['id'],(int)$u['id']);go('messages');}
- }catch(Throwable $e){$error=$e instanceof RuntimeException?$e->getMessage():'Operazione non riuscita. Controlla i dati inseriti.';}
+ }catch(Throwable $e){$error=($e instanceof RuntimeException || $e instanceof \\DomainException)?$e->getMessage():'Operazione non riuscita. Controlla i dati inseriti.';}
 }
 if($page==='login'){ob_start();?><h1>Accedi</h1><p class="muted">Entra nella tua area scolastica.</p><?php if($error):?><div class="error"><?=h($error)?></div><?php endif?><form method="post"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="login"><label>Email</label><input type="email" name="email" required autocomplete="username"><label>Password</label><input type="password" name="password" required autocomplete="current-password"><button>Accedi</button></form><?php layout('Accedi',ob_get_clean());exit;}
 $u=require_user();
