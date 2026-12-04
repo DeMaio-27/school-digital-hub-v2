@@ -62,19 +62,28 @@ final class SchoolController
         return $this->service->managementData($actor);
     }
 
-    /** @param array<string, mixed> $actor @param array<string, mixed> $input */
+    /**
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $input
+     */
     public function createAttendance(array $actor, array $input): int
     {
         return $this->service->createAttendance($actor, $input);
     }
 
-    /** @param array<string, mixed> $actor @param array<string, mixed> $input */
+    /**
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $input
+     */
     public function createAssessment(array $actor, array $input): int
     {
         return $this->service->createAssessment($actor, $input);
     }
 
-    /** @param array<string, mixed> $actor @param array<string, mixed> $input */
+    /**
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $input
+     */
     public function sendMessage(array $actor, array $input): int
     {
         return $this->service->sendMessage($actor, $input);
