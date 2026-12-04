@@ -11,7 +11,6 @@ final class AuditLogRepository
     {
     }
 
-    /** @param array<string, mixed> $metadata */
     /** @return list<array<string, mixed>> */
     public function listRecent(int $limit = 100): array
     {
@@ -28,6 +27,9 @@ final class AuditLogRepository
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * @param array<string, mixed> $metadata
+     */
     public function record(?int $actorId, string $action, string $entityType, ?int $entityId, array $metadata = []): void
     {
         $statement = $this->pdo->prepare(
