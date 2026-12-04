@@ -42,6 +42,7 @@ final class AccountServiceTest extends TestCase
         $this->admin = ['id' => (int) $this->pdo->lastInsertId(), 'role' => 'admin'];
 
         $this->service = new AccountService(
+            $this->pdo,
             new UserRepository($this->pdo),
             new TeacherClassRepository($this->pdo),
             new AuditLogRepository($this->pdo)
