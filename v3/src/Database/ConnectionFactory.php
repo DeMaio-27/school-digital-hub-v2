@@ -7,6 +7,7 @@ use PDO;
 
 final class ConnectionFactory
 {
+    /** @param array{db_host: string, db_name: string, db_user: string, db_pass: string} $config */
     public static function create(array $config): PDO
     {
         $dsn = sprintf(
