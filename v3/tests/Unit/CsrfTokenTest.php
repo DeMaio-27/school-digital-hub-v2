@@ -36,9 +36,9 @@ final class CsrfTokenTest extends TestCase
 
     public function testInvalidatesTheCurrentToken(): void
     {
-        CsrfToken::issue();
+        $originalToken = CsrfToken::issue();
         CsrfToken::invalidate();
 
-        self::assertSame('', CsrfToken::issue()) === null;
+        self::assertNotSame($originalToken, CsrfToken::issue());
     }
 }
