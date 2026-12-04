@@ -1,7 +1,5 @@
 # PHP
 /vendor/
-/composer.lock
-/composer.json
 
 # XAMPP / Local development
 /htdocs/
@@ -32,3 +30,9 @@ desktop.ini
 # Environment files
 .env
 .env.local
+
+# School Digital Hub v3 local development
+/v3/vendor/
+/v3/config.local.php
+/v3/.phpunit.cache/
+/v3/.php-cs-fixer.cache
