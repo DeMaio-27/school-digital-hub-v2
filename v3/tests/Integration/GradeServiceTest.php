@@ -8,13 +8,11 @@ use App\Repositories\StudentRepository;
 use App\Repositories\TeacherClassRepository;
 use App\Services\AuthorizationService;
 use App\Services\GradeService;
-use DomainException;
-use PDO;
 use PHPUnit\Framework\TestCase;
 
 final class GradeServiceTest extends TestCase
 {
-    private PDO $pdo;
+    private \PDO $pdo;
     private GradeService $service;
     private array $teacher;
     private array $student;
@@ -27,7 +25,7 @@ final class GradeServiceTest extends TestCase
         $user = getenv('SDH_TEST_DB_USER') ?: 'root';
         $password = getenv('SDH_TEST_DB_PASS') ?: '';
 
-        $this->pdo = new PDO(
+        $this->pdo = new \PDO(
             "mysql:host={$host};dbname={$database};charset=utf8mb4",
             $user,
             $password,
@@ -115,7 +113,7 @@ final class GradeServiceTest extends TestCase
         $otherStudentId = (int) $this->pdo->lastInsertId();
 
         try {
-            $this->expectException(DomainException::class);
+            $this->expectException(\DomainException::class);
             $this->service->create($this->teacher, [
                 'student_id' => $otherStudentId,
                 'subject_id' => $this->subjectId,
