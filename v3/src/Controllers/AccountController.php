@@ -24,21 +24,25 @@ final class AccountController
         );
     }
 
+    /** @param array<string, mixed> $actor @param array<string, mixed> $input */
     public function create(array $actor, array $input): int
     {
         return $this->service->create($actor, $input);
     }
 
+    /** @param array<string, mixed> $actor */
     public function assignTeacher(array $actor, int $teacherId, string $className): void
     {
         $this->service->assignTeacherToClass($actor, $teacherId, $className);
     }
 
+    /** @param array<string, mixed> $actor */
     public function changePassword(array $actor, string $currentPassword, string $newPassword): void
     {
         $this->service->changePassword($actor, $currentPassword, $newPassword);
     }
 
+    /** @return list<array<string, mixed>> */
     public function index(): array
     {
         return $this->users->listAll();
