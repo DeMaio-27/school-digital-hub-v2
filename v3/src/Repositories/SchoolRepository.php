@@ -166,6 +166,9 @@ final class SchoolRepository
         return array_map('strval', array_column($statement->fetchAll(PDO::FETCH_ASSOC), 'class_name'));
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function createAttendance(array $data): int
     {
         $statement = $this->pdo->prepare(
@@ -179,6 +182,9 @@ final class SchoolRepository
     }
 
     /** @param array<string, mixed> $data */
+    /**
+     * @param array<string, mixed> $data
+     */
     public function createAssessment(array $data): int
     {
         $statement = $this->pdo->prepare(
@@ -210,6 +216,9 @@ final class SchoolRepository
     }
 
     /** @param array<string, mixed> $data */
+    /**
+     * @param array<string, mixed> $data
+     */
     public function sendMessage(array $data): int
     {
         $statement = $this->pdo->prepare(
