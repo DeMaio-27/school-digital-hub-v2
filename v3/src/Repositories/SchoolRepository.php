@@ -153,7 +153,6 @@ final class SchoolRepository
         ];
     }
 
-    /** @param array<string, mixed> $data */
     /** @return list<string> */
     public function teacherClasses(int $teacherId): array
     {
@@ -222,7 +221,6 @@ final class SchoolRepository
         return $statement->fetchColumn() !== false;
     }
 
-    /** @param array<string, mixed> $data */
     /**
      * @param array<string, mixed> $data
      */
