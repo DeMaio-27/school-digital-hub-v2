@@ -178,10 +178,17 @@ final class SchoolRepository
         );
         $statement->execute($data);
 
-        return (int) $this->pdo->lastInsertId();
+        $lookup = $this->pdo->prepare(
+            'SELECT id FROM attendance WHERE student_id = :student_id AND attendance_date = :attendance_date'
+        );
+        $lookup->execute([
+            'student_id' => $data['student_id'],
+            'attendance_date' => $data['attendance_date'],
+        ]);
+
+        return (int) $lookup->fetchColumn();
     }
 
-    /** @param array<string, mixed> $data */
     /**
      * @param array<string, mixed> $data
      */
