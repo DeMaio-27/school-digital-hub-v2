@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   quality:
@@ -92,3 +92,39 @@ jobs:
 
       - name: Check code formatting
         run: composer format:check
+
+  auto-format:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v3
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+
+      - name: Install formatter
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Apply PHP formatting
+        run: composer format
+
+      - name: Commit formatted files
+        run: |
+          if git diff --quiet; then
+            echo "PHP files are already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add v3/src v3/tests v3/bin
+          git commit -m "style: apply PHP-CS-Fixer"
+          git push origin HEAD:"${GITHUB_REF_NAME}"
