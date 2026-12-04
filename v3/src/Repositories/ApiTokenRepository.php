@@ -27,6 +27,7 @@ final class ApiTokenRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    /** @return array<string, mixed>|null */
     public function findActive(string $tokenHash): ?array
     {
         $statement = $this->pdo->prepare(
