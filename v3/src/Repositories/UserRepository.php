@@ -43,6 +43,29 @@ final class UserRepository
         $statement->execute(['password_hash' => $passwordHash, 'id' => $userId]);
     }
 
+    public function findById(int $userId): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id, email, first_name, last_name, role, class_name, active
+             FROM users WHERE id = :id LIMIT 1'
+        );
+        $statement->execute(['id' => $userId]);
+        $user = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return $user === false ? null : $user;
+    }
+
+    public function findPasswordHash(int $userId): ?string
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT password_hash FROM users WHERE id = :id AND active = 1'
+        );
+        $statement->execute(['id' => $userId]);
+        $hash = $statement->fetchColumn();
+
+        return $hash === false ? null : (string) $hash;
+    }
+
     public function listAll(): array
     {
         return $this->pdo->query(
