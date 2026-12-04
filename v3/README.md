@@ -1,28 +1,40 @@
-# School Digital Hub
+# School Digital Hub v3
 
 A PHP and MySQL application for managing school workflows, including grades, attendance, assessments and internal messaging.
 
 ## Requirements
 
-- PHP 8.1+
-- MySQL 8.0 or MariaDB 10.5+
-- PDO and pdo_mysql extensions
-- Apache (XAMPP supported)
+- PHP 8.1+ with PDO and pdo_mysql
+- MySQL 8.0+ or MariaDB 10.5+
+- Apache 2.4 with `AllowOverride All` (for the included access-control rules)
 - Composer 2
 
-## Local setup with XAMPP
+## Installation
 
-1. Clone the repository into the Apache document root.
-2. Copy `config.php` to `config.local.php` and configure the local database credentials.
-3. Start MySQL in XAMPP.
-4. Create the initial schema and demonstration accounts with `php install.php`.
-5. Install dependencies with `composer install`.
-6. Apply incremental migrations with `php bin/migrate.php`.
-7. Start Apache and open the local application URL, for example `http://localhost/school-digital-hub-v3/v3/`.
+1. Copy `config.php` to `config.local.php` and set database credentials, or provide `SDH_DB_HOST`, `SDH_DB_NAME`, `SDH_DB_USER` and `SDH_DB_PASS` as environment variables.
+2. Start MySQL and create the initial schema from the command line. The first administrator is provisioned only from environment variables (no default administrator password is shipped):
 
-The installer is CLI-only. Migrations are versioned, checksummed and serialized with a database advisory lock. Never expose demo credentials or use them with real student data.
+   ```bash
+   export SDH_ADMIN_EMAIL="admin@example.test"
+   export SDH_ADMIN_PASSWORD="a-unique-password-with-at-least-16-characters"
+   export SDH_ADMIN_FIRST_NAME="School"
+   export SDH_ADMIN_LAST_NAME="Administrator"
+   php install.php
+   unset SDH_ADMIN_PASSWORD
+   ```
 
-## Development commands
+3. Install dependencies and apply additive, checksummed migrations:
+
+   ```bash
+   composer install --no-interaction --prefer-dist
+   php bin/migrate.php
+   ```
+
+4. Configure Apache to serve the `v3` directory and ensure `AllowOverride All` is enabled. For XAMPP subfolder installations, open `http://localhost/school-digital-hub-v2/v3/`.
+
+The installer is CLI-only. It does not create fixed demo credentials by default. For local demos and CI only, set `SDH_SEED_DEMO_USERS=1` to add a teacher and student with documented demo passwords. Never enable this option in a public deployment.
+
+## Development
 
 ```bash
 composer test
@@ -30,33 +42,34 @@ composer lint
 composer analyse
 composer format
 composer format:check
+composer audit
 ```
 
-CI runs these checks against disposable MySQL 8, applies migrations twice to verify idempotence and executes database integration tests.
+The CI pipeline validates Composer configuration, audits dependency advisories, runs PHP syntax checks, provisions a disposable MySQL 8 schema, applies migrations twice to verify idempotence, runs PHPUnit and PHPStan, and checks PHP-CS-Fixer formatting.
 
 ## Account administration
 
-Administrators can create accounts, assign teachers to classes, activate/deactivate accounts, inspect API token metadata and revoke individual tokens from the Account area. Deactivation revokes all active tokens for that account. The current administrator account and the last active administrator cannot be deactivated. Re-activation does not restore revoked tokens. Users can change their own password from Profile; initial passwords must be at least 12 characters.
+Administrators can create accounts, assign teachers to classes, activate/deactivate accounts, inspect API token metadata and revoke individual tokens from the Account area. Deactivation revokes all active tokens for that account. The current administrator account and the last active administrator cannot be deactivated. Re-activation does not restore revoked tokens. Users can change their own password from Profile.
 
-Teacher access to student records is restricted by explicit teacher/class assignments. Administrators retain cross-class access. Each authenticated web request reloads the account and checks that it is active, so an already-open session is denied on its next protected request after deactivation.
+Teacher access to student records is restricted by explicit teacher/class assignments. Each protected web request revalidates account activation. API authorization rejects unknown, expired and revoked tokens, and tokens owned by inactive users.
 
 ## API
 
 The read-only API exposes:
 
-- `GET /v3/public/api.php/api/v1/me`
-- `GET /v3/public/api.php/api/v1/notifications`
+- `GET /public/api.php/api/v1/me`
+- `GET /public/api.php/api/v1/notifications`
 
-Create a personal API token from the project directory:
+Create an API token from the project directory:
 
 ```bash
 php bin/create-api-token.php <user-id> <token-name>
 ```
 
-Send it using the `Authorization: Bearer <token>` header. Only the SHA-256 hash is stored; the plaintext token is displayed once. Administrators can view token names, owners, timestamps and status, then revoke tokens from Account. The token hash is never included in the administrative list response. Revoked, expired and inactive-user tokens are rejected.
+Only the SHA-256 token hash is stored; the plaintext token is displayed once. An administrator can revoke tokens from the Account area. Never place tokens in URLs or client-side source code.
 
 ## Architecture and release status
 
-The front controller dispatches explicitly registered GET/POST actions through `App\\Http\\Router`. HTML pages live under `views/pages/`, with shared navigation and styling in `views/layouts/app.php`; `App\\Support\\View` renders templates. Controllers, services and repositories own application behavior and persistence.
+The front controller dispatches explicitly registered GET/POST actions through `App\\Http\\Router`. HTML pages live under `views/pages/`, with shared navigation and styling in `views/layouts/app.php`. Controllers, services and repositories own application behavior and persistence.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries and [RELEASE_CANDIDATE.md](RELEASE_CANDIDATE.md) for the candidate scope, release gates and known limitations. This candidate is for code review and staging validation, not immediate production use. Complete the release gates, privacy/security review, rate limiting, backup/restore rehearsal, monitoring and deployment hardening before using real personal data.
+See [DEPLOYMENT.md](DEPLOYMENT.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [RELEASE.md](RELEASE.md). This software is not certified for school records or production processing of real student data without the operational and privacy/security review listed in the deployment guide.
