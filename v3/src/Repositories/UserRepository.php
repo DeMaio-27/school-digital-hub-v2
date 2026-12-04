@@ -94,8 +94,13 @@ final class UserRepository
     public function listAll(): array
     {
         return $this->pdo->query(
-            'SELECT id, email, first_name, last_name, role, class_name, active, created_at
-             FROM users ORDER BY last_name, first_name'
+            'SELECT u.id, u.email, u.first_name, u.last_name, u.role,
+                    COALESCE(GROUP_CONCAT(DISTINCT a.class_name ORDER BY a.class_name SEPARATOR ", "), u.class_name) AS class_name,
+                    u.active, u.created_at
+             FROM users u
+             LEFT JOIN teacher_class_assignments a ON a.teacher_id = u.id
+             GROUP BY u.id
+             ORDER BY u.last_name, u.first_name'
         )->fetchAll(PDO::FETCH_ASSOC);
     }
 }
