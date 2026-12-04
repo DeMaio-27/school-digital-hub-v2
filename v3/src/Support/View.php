@@ -1,8 +1,12 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Support;
+
 use InvalidArgumentException;
 use Throwable;
+
 final class View
 {
     public function __construct(private readonly string $basePath) {}
