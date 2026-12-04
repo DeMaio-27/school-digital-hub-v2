@@ -45,3 +45,8 @@ CREATE TABLE api_tokens (
     CONSTRAINT fk_api_token_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_api_token_user (user_id, revoked_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO teacher_class_assignments (teacher_id, class_name)
+SELECT id, '3A' FROM users
+WHERE email = 'teacher@school.local' AND role = 'teacher'
+ON DUPLICATE KEY UPDATE class_name = VALUES(class_name);
