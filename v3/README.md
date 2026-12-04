@@ -73,6 +73,6 @@ Send it using the `Authorization: Bearer <token>` header. Only the SHA-256 hash 
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries and the migration plan.
 
-The current implementation is an incremental refactor: core grade creation uses Controller/Service/Repository boundaries, while some legacy page handlers are still being extracted. Unit and MySQL integration tests cover the grade workflow, class authorization, audit logging and notifications. The API is read-only at this stage.
+The current implementation is an incremental refactor: authentication, grade, attendance, assessment, messaging, notification and dashboard data flows use Controller/Service/Repository boundaries. Page templates remain inline in the transitional front controller and are the next extraction target. MySQL integration tests cover grades, attendance, assessment authorization, messaging, account creation and password changes, plus audit logging and notifications. The API is read-only at this stage.
 
 This project is intended for local development and demonstration. It is not a production student information system. Before real personal data is used, it needs a full security/privacy review, broader granular authorization, account deactivation and recovery workflows, audit retention policies, rate limiting, backup/restore procedures and deployment hardening.
