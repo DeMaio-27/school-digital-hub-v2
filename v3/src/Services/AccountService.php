@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Repositories\AuditLogRepository;
+use App\Repositories\TeacherClassRepository;
 use App\Repositories\UserRepository;
 use DomainException;
 
@@ -11,15 +12,14 @@ final class AccountService
 {
     public function __construct(
         private readonly UserRepository $users,
+        private readonly TeacherClassRepository $assignments,
         private readonly AuditLogRepository $auditLog
     ) {
     }
 
     public function create(array $actor, array $input): int
     {
-        if (($actor['role'] ?? null) !== 'admin') {
-            throw new DomainException('Only administrators can create accounts.');
-        }
+        $this->assertAdministrator($actor);
 
         $email = strtolower(trim((string) ($input['email'] ?? '')));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -45,17 +45,69 @@ final class AccountService
             throw new DomainException('First name and last name are required.');
         }
 
+        $className = trim((string) ($input['class_name'] ?? ''));
+        if ($role === 'student' && $className === '') {
+            throw new DomainException('A class is required for student accounts.');
+        }
+
         $id = $this->users->create([
             'email' => $email,
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
             'first_name' => $firstName,
             'last_name' => $lastName,
             'role' => $role,
-            'class_name' => $role === 'student' ? trim((string) ($input['class_name'] ?? '')) : null,
+            'class_name' => $role === 'student' ? $className : null,
             'active' => 1,
         ]);
+
+        if ($role === 'teacher' && $className !== '') {
+            $this->assignments->assign($id, $className);
+        }
+
         $this->auditLog->record((int) $actor['id'], 'account.created', 'user', $id, ['role' => $role]);
 
         return $id;
+    }
+
+    public function assignTeacherToClass(array $actor, int $teacherId, string $className): void
+    {
+        $this->assertAdministrator($actor);
+        $teacher = $this->users->findById($teacherId);
+        $className = trim($className);
+
+        if ($teacher === null || $teacher['role'] !== 'teacher' || $className === '') {
+            throw new DomainException('Select a valid teacher and class.');
+        }
+
+        $this->assignments->assign($teacherId, $className);
+        $this->auditLog->record((int) $actor['id'], 'teacher.class_assigned', 'user', $teacherId, [
+            'class_name' => $className,
+        ]);
+    }
+
+    public function changePassword(array $actor, string $currentPassword, string $newPassword): void
+    {
+        $userId = (int) ($actor['id'] ?? 0);
+        $currentHash = $this->users->findPasswordHash($userId);
+
+        if ($currentHash === null || !password_verify($currentPassword, $currentHash)) {
+            throw new DomainException('Current password is incorrect.');
+        }
+        if (strlen($newPassword) < 12) {
+            throw new DomainException('New password must contain at least 12 characters.');
+        }
+        if (password_verify($newPassword, $currentHash)) {
+            throw new DomainException('Choose a password different from the current one.');
+        }
+
+        $this->users->updatePassword($userId, password_hash($newPassword, PASSWORD_DEFAULT));
+        $this->auditLog->record($userId, 'account.password_changed', 'user', $userId);
+    }
+
+    private function assertAdministrator(array $actor): void
+    {
+        if (($actor['role'] ?? null) !== 'admin') {
+            throw new DomainException('Administrator privileges are required.');
+        }
     }
 }
