@@ -7,7 +7,7 @@ The application is being migrated from a single-file PHP implementation to a mod
 ## Current components
 
 - `src/Controllers`: HTTP-facing orchestration. Controllers translate requests into service calls and return application data.
-- `src/Services`: business rules and transaction boundaries. Current examples include grade creation, class authorization and account lifecycle operations.
+- `src/Services`: business rules and transaction boundaries. Current examples include authentication, grade creation, attendance, assessments, messaging, class authorization and account lifecycle operations.
 - `src/Repositories`: PDO persistence. SQL for extracted workflows belongs here, not in presentation code.
 - `src/Database`: connection construction and versioned schema migrations.
 - `src/Security`: CSRF primitives and security-related helpers.
