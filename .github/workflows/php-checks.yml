@@ -1,0 +1,23 @@
+name: PHP checks
+on:
+  push:
+    branches: [main, rebuild/v3-stable-foundation]
+  pull_request:
+    branches: [main]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+      - name: PHP syntax check
+        run: find v3 -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Verify schema and required protections
+        run: |
+          grep -q 'FOREIGN KEY' v3/schema.sql
+          grep -q 'function check_csrf' v3/index.php
+          grep -q 'password_verify' v3/index.php
+          grep -q 'session_regenerate_id' v3/index.php
