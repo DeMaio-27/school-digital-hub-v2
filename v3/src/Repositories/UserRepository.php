@@ -11,6 +11,7 @@ final class UserRepository
     {
     }
 
+    /** @param array<string, mixed> $user */
     public function create(array $user): int
     {
         $statement = $this->pdo->prepare(
@@ -22,6 +23,7 @@ final class UserRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    /** @return array<string, mixed>|null */
     public function findByEmail(string $email): ?array
     {
         $statement = $this->pdo->prepare(
@@ -43,6 +45,7 @@ final class UserRepository
         $statement->execute(['password_hash' => $passwordHash, 'id' => $userId]);
     }
 
+    /** @return array<string, mixed>|null */
     public function findById(int $userId): ?array
     {
         $statement = $this->pdo->prepare(
@@ -66,6 +69,7 @@ final class UserRepository
         return $hash === false ? null : (string) $hash;
     }
 
+    /** @return list<array<string, mixed>> */
     public function listAll(): array
     {
         return $this->pdo->query(
