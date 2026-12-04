@@ -18,7 +18,6 @@ final class AuthenticationServiceTest extends TestCase
         $database = getenv('SDH_TEST_DB_NAME') ?: 'school_hub_test';
         $user = getenv('SDH_TEST_DB_USER') ?: 'root';
         $password = getenv('SDH_TEST_DB_PASS') ?: 'root';
-
         $this->pdo = new \PDO(
             "mysql:host={$host};dbname={$database};charset=utf8mb4",
             $user,
@@ -53,18 +52,15 @@ final class AuthenticationServiceTest extends TestCase
     {
         $statement = $this->pdo->prepare('SELECT email FROM users WHERE id = ?');
         $statement->execute([$this->userId]);
-        $email = (string) $statement->fetchColumn();
 
-        self::assertNull($this->service->authenticate($email, 'incorrect-password'));
+        self::assertNull($this->service->authenticate((string) $statement->fetchColumn(), 'incorrect-password'));
     }
 
     public function testValidCredentialsReturnUserWithoutPasswordHashAndUpdateLastLogin(): void
     {
         $statement = $this->pdo->prepare('SELECT email FROM users WHERE id = ?');
         $statement->execute([$this->userId]);
-        $email = (string) $statement->fetchColumn();
-
-        $user = $this->service->authenticate($email, 'correct-password-123');
+        $user = $this->service->authenticate((string) $statement->fetchColumn(), 'correct-password-123');
 
         self::assertNotNull($user);
         self::assertSame($this->userId, (int) $user['id']);
@@ -73,5 +69,16 @@ final class AuthenticationServiceTest extends TestCase
         $lastLogin = $this->pdo->prepare('SELECT last_login_at FROM users WHERE id = ?');
         $lastLogin->execute([$this->userId]);
         self::assertNotFalse($lastLogin->fetchColumn());
+    }
+
+    public function testDeactivatedAccountCannotAuthenticate(): void
+    {
+        $statement = $this->pdo->prepare('SELECT email FROM users WHERE id = ?');
+        $statement->execute([$this->userId]);
+        $email = (string) $statement->fetchColumn();
+        $disable = $this->pdo->prepare('UPDATE users SET active = 0 WHERE id = ?');
+        $disable->execute([$this->userId]);
+
+        self::assertNull($this->service->authenticate($email, 'correct-password-123'));
     }
 }
