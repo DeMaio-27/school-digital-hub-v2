@@ -53,7 +53,7 @@ if($page==='logout'){$_SESSION=[];session_destroy();go('login');}
 if($_SERVER['REQUEST_METHOD']==='POST'){
  check_csrf();$action=$_POST['action']??'';
  try{
-  if($action==='login'){$email=strtolower(trim($_POST['email']??''));$q=$db->prepare('SELECT id,email,password_hash,first_name,last_name,role,class_name FROM users WHERE email=? AND active=1');$q->execute([$email]);$u=$q->fetch();if($u&&password_verify($_POST['password']??'',$u['password_hash'])){session_regenerate_id(true);$_SESSION['user']=$u;\App\Security\CsrfToken::invalidate();flash('Accesso effettuato.');go();}throw new RuntimeException('Credenziali non valide.');}
+  if($action==='login'){$authenticated=(new \App\Controllers\AuthenticationController($db))->authenticate((string)($_POST['email']??''),(string)($_POST['password']??''));if($authenticated!==null){session_regenerate_id(true);$_SESSION['user']=$authenticated;\App\Security\CsrfToken::invalidate();flash('Accesso effettuato.');go();}throw new RuntimeException('Credenziali non valide.');}
   $u=require_user();
   if($action==='account_create'){require_role(['admin']);(new \App\Controllers\AccountController($db))->create($u,$_POST);flash('Account creato.');go('accounts');}
   if($action==='teacher_assignment'){require_role(['admin']);(new \App\Controllers\AccountController($db))->assignTeacher($u,(int)$_POST['teacher_id'],(string)$_POST['class_name']);flash('Classe assegnata al docente.');go('accounts');}
