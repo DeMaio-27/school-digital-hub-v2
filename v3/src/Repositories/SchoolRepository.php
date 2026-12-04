@@ -153,6 +153,19 @@ final class SchoolRepository
         ];
     }
 
+    /** @param array<string, mixed> $data */
+    /** @return list<string> */
+    public function teacherClasses(int $teacherId): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT class_name FROM teacher_class_assignments
+             WHERE teacher_id = ? ORDER BY class_name'
+        );
+        $statement->execute([$teacherId]);
+
+        return array_map('strval', array_column($statement->fetchAll(PDO::FETCH_ASSOC), 'class_name'));
+    }
+
     public function createAttendance(array $data): int
     {
         $statement = $this->pdo->prepare(
@@ -165,6 +178,7 @@ final class SchoolRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    /** @param array<string, mixed> $data */
     public function createAssessment(array $data): int
     {
         $statement = $this->pdo->prepare(
@@ -195,6 +209,7 @@ final class SchoolRepository
         return $statement->fetchColumn() !== false;
     }
 
+    /** @param array<string, mixed> $data */
     public function sendMessage(array $data): int
     {
         $statement = $this->pdo->prepare(
