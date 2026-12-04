@@ -7,10 +7,12 @@ use App\Repositories\AuditLogRepository;
 use App\Repositories\TeacherClassRepository;
 use App\Repositories\UserRepository;
 use DomainException;
+use PDO;
 
 final class AccountService
 {
     public function __construct(
+        private readonly PDO $pdo,
         private readonly UserRepository $users,
         private readonly TeacherClassRepository $assignments,
         private readonly AuditLogRepository $auditLog
@@ -54,21 +56,30 @@ final class AccountService
             throw new DomainException('A class is required for student accounts.');
         }
 
-        $id = $this->users->create([
-            'email' => $email,
-            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-            'first_name' => $firstName,
-            'last_name' => $lastName,
-            'role' => $role,
-            'class_name' => $role === 'student' ? $className : null,
-            'active' => 1,
-        ]);
+        $this->pdo->beginTransaction();
+        try {
+            $id = $this->users->create([
+                'email' => $email,
+                'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+                'role' => $role,
+                'class_name' => $role === 'student' ? $className : null,
+                'active' => 1,
+            ]);
 
-        if ($role === 'teacher' && $className !== '') {
-            $this->assignments->assign($id, $className);
+            if ($role === 'teacher' && $className !== '') {
+                $this->assignments->assign($id, $className);
+            }
+
+            $this->auditLog->record((int) $actor['id'], 'account.created', 'user', $id, ['role' => $role]);
+            $this->pdo->commit();
+        } catch (\\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
         }
-
-        $this->auditLog->record((int) $actor['id'], 'account.created', 'user', $id, ['role' => $role]);
 
         return $id;
     }
@@ -84,10 +95,19 @@ final class AccountService
             throw new DomainException('Select a valid teacher and class.');
         }
 
-        $this->assignments->assign($teacherId, $className);
-        $this->auditLog->record((int) $actor['id'], 'teacher.class_assigned', 'user', $teacherId, [
-            'class_name' => $className,
-        ]);
+        $this->pdo->beginTransaction();
+        try {
+            $this->assignments->assign($teacherId, $className);
+            $this->auditLog->record((int) $actor['id'], 'teacher.class_assigned', 'user', $teacherId, [
+                'class_name' => $className,
+            ]);
+            $this->pdo->commit();
+        } catch (\\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     /** @param array<string, mixed> $actor */
@@ -106,8 +126,17 @@ final class AccountService
             throw new DomainException('Choose a password different from the current one.');
         }
 
-        $this->users->updatePassword($userId, password_hash($newPassword, PASSWORD_DEFAULT));
-        $this->auditLog->record($userId, 'account.password_changed', 'user', $userId);
+        $this->pdo->beginTransaction();
+        try {
+            $this->users->updatePassword($userId, password_hash($newPassword, PASSWORD_DEFAULT));
+            $this->auditLog->record($userId, 'account.password_changed', 'user', $userId);
+            $this->pdo->commit();
+        } catch (\\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     /** @param array<string, mixed> $actor */
