@@ -47,11 +47,11 @@ composer format        # apply automatic formatting
 composer format:check
 ```
 
-The CI pipeline runs these checks against a disposable MySQL 8 service, applies migrations and executes database integration tests.
+The CI pipeline runs these checks against a disposable MySQL 8 service, applies migrations twice to verify idempotence and executes database integration tests.
 
 ## Account administration
 
-Administrators can create accounts, assign teachers to classes and review registered accounts from the Account area. Users can change their own password from Profile. Initial passwords must be at least 12 characters.
+Administrators can create accounts, assign teachers to classes and review registered accounts from the Account area. They can inspect recent audit events from Audit log. Users can change their own password from Profile. Initial passwords must be at least 12 characters.
 
 Teacher access to student records is restricted by explicit teacher/class assignments. The demo teacher is assigned to class 3A by the first access-control migration. Administrators retain cross-class access.
 
