@@ -33,6 +33,10 @@ spl_autoload_register(static function (string $class): void {
     }
 });
 
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+ini_set('session.use_trans_sid', '0');
+
 session_name($config['session_name']);
 session_set_cookie_params([
     'lifetime' => 0,
@@ -42,6 +46,8 @@ session_set_cookie_params([
     'samesite' => 'Lax',
 ]);
 session_start();
+header('Cache-Control: no-store, private, max-age=0');
+header('Pragma: no-cache');
 
 try {
     $db = ConnectionFactory::create($config);

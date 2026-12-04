@@ -10,6 +10,7 @@ Options -Indexes
     RewriteRule ^(?:login\.php|login\.html|dashboard\.html)$ - [F,L,NC]
 
     # Never expose repository metadata or local environment files.
+    RewriteRule ^\.well-known/ - [L]
     RewriteRule (^|/)\. - [F,L]
 </IfModule>
 

@@ -6,7 +6,8 @@ Options -Indexes
     RewriteEngine On
 
     # Application internals and deployment tools must never be directly addressable.
-    RewriteRule ^(?:src|tests|database|bin|vendor)(?:/|$) - [F,L,NC]
+    RewriteRule ^(?:src|tests|database|bin|vendor|views)(?:/|$) - [F,L,NC]
+    RewriteRule ^\.well-known/ - [L]
     RewriteRule (^|/)\. - [F,L]
 </IfModule>
 

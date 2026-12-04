@@ -63,10 +63,10 @@ The read-only API exposes:
 Create an API token from the project directory:
 
 ```bash
-php bin/create-api-token.php <user-id> <token-name>
+php bin/create-api-token.php <user-id> <token-name> [validity-days]
 ```
 
-Only the SHA-256 token hash is stored; the plaintext token is displayed once. An administrator can revoke tokens from the Account area. Never place tokens in URLs or client-side source code.
+Only the SHA-256 token hash is stored; the plaintext token is displayed once. Tokens expire after 90 days by default; the optional third parameter selects a validity period from 1 to 365 days. An administrator can revoke tokens from the Account area. Never place tokens in URLs or client-side source code.
 
 ## Architecture and release status
 
