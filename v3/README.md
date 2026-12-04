@@ -4,59 +4,75 @@ A PHP and MySQL application for managing school workflows, including grades, att
 
 ## Requirements
 
-- PHP 8.1 or later
+- PHP 8.1+
 - MySQL 8.0 or MariaDB 10.5+
-- PHP extensions: PDO and pdo_mysql
-- Apache (XAMPP is supported)
-- Composer 2 for development dependencies and tests
+- PDO and pdo_mysql extensions
+- Apache (XAMPP supported)
+- Composer 2
 
 ## Local setup with XAMPP
 
 1. Clone the repository into the Apache document root.
-2. Copy `config.php` to `config.local.php` and set the local database credentials.
+2. Copy `config.php` to `config.local.php` and configure the local database credentials.
 3. Start MySQL in XAMPP.
-4. Run the CLI installer from this directory:
+4. Create the initial schema and demonstration accounts:
 
    ```bash
    php install.php
    ```
 
-5. Start Apache and open the local application URL, for example `http://localhost/school-digital-hub-v3/v3/`.
+5. Install PHP dependencies:
 
-The installer is CLI-only and intentionally refuses web requests. It creates the database schema and local demonstration accounts. Never expose demo credentials or use them with real student data.
+   ```bash
+   composer install
+   ```
 
-## Development
+6. Apply incremental database migrations:
 
-Install dependencies:
+   ```bash
+   php bin/migrate.php
+   ```
 
-```bash
-composer install
-```
+7. Start Apache and open the local application URL, for example `http://localhost/school-digital-hub-v3/v3/`.
 
-Run the unit suite:
+The installer is CLI-only. Migrations are versioned, checksummed and serialized with a database advisory lock. Never expose demo credentials or use them with real student data.
+
+## Development commands
 
 ```bash
 composer test
+composer lint
+composer analyse
+composer format:check
 ```
 
-Check PHP syntax:
+The CI pipeline runs these checks against a disposable MySQL 8 service, applies migrations and executes database integration tests.
+
+## Account administration
+
+Administrators can create accounts, assign teachers to classes and review registered accounts from the Account area. Users can change their own password from Profile. Initial passwords must be at least 12 characters.
+
+Teacher access to student records is restricted by explicit teacher/class assignments. The demo teacher is assigned to class 3A by the first access-control migration. Administrators retain cross-class access.
+
+## API
+
+The read-only API currently exposes:
+
+- `GET /v3/public/api.php/api/v1/me`
+- `GET /v3/public/api.php/api/v1/notifications`
+
+Create a personal API token from the project directory:
 
 ```bash
-composer lint
+php bin/create-api-token.php <user-id> <token-name>
 ```
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the current design boundaries and migration plan.
+Send it using the `Authorization: Bearer <token>` header. Only the SHA-256 hash is stored; the plaintext token is displayed once. Revoke compromised tokens directly in the `api_tokens` table until a token-management UI is available.
 
-## Current capabilities
+## Architecture and status
 
-- Session-based authentication with role-aware navigation and authorization checks
-- Student views for grades, attendance and assessments
-- Teacher/admin workflows for entering grades, recording attendance and publishing assessments
-- Internal messages
-- PDO prepared statements, HTML output escaping, CSRF validation and relational constraints
+See [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries and the migration plan.
 
-## Engineering status
+The current implementation is an incremental refactor: core grade creation uses Controller/Service/Repository boundaries, while some legacy page handlers are still being extracted. Unit and MySQL integration tests cover the grade workflow, class authorization, audit logging and notifications. The API is read-only at this stage.
 
-The codebase is undergoing an incremental architectural refactor. The HTTP entry point is still being decomposed into controllers, application services, repositories and templates. Unit tests currently cover extracted support/security components; database-backed integration tests and broader authorization coverage remain in progress.
-
-This project is intended for local development and demonstration. It is not a production student information system. Before real personal data is used, it needs a complete security/privacy review, granular teacher-to-class authorization, account lifecycle flows, audit logging, rate limiting, backup/restore procedures and deployment hardening.
+This project is intended for local development and demonstration. It is not a production student information system. Before real personal data is used, it needs a full security/privacy review, broader granular authorization, account deactivation and recovery workflows, audit retention policies, rate limiting, backup/restore procedures and deployment hardening.
