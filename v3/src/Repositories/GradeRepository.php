@@ -11,6 +11,7 @@ final class GradeRepository
     {
     }
 
+    /** @param array<string, mixed> $grade */
     public function create(array $grade): int
     {
         $statement = $this->pdo->prepare(
@@ -22,6 +23,7 @@ final class GradeRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    /** @return list<array<string, mixed>> */
     public function listForStudent(int $studentId): array
     {
         $statement = $this->pdo->prepare(
@@ -34,6 +36,7 @@ final class GradeRepository
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /** @return list<array<string, mixed>> */
     public function listForTeacher(int $teacherId): array
     {
         $statement = $this->pdo->prepare(
@@ -50,6 +53,7 @@ final class GradeRepository
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /** @return list<array<string, mixed>> */
     public function listAll(): array
     {
         return $this->pdo->query(
