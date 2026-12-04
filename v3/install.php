@@ -6,7 +6,8 @@ declare(strict_types=1);
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit("CLI only.\n"); }
 $configFile = __DIR__ . '/config.local.php';
-$config = require is_file($configFile) ? $configFile : __DIR__ . '/config.php';
+$configPath = is_file($configFile) ? $configFile : __DIR__ . '/config.php';
+$config = require $configPath;
 try {
  $pdo = new PDO("mysql:host={$config['db_host']};charset=utf8mb4", $config['db_user'], $config['db_pass'], [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
  $db = preg_replace('/[^a-zA-Z0-9_]/','',$config['db_name']);
