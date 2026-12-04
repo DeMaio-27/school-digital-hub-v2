@@ -31,6 +31,7 @@ MySQL DDL is not transactionally reversible. Migrations must therefore be writte
 ## Audit, notifications and API
 
 - Grade creation writes the grade, an audit event and a student notification in one database transaction.
+- Administrators can inspect the most recent audit events through the dedicated audit controller and repository query.
 - Account creation, teacher/class assignment and password changes emit audit events.
 - Users can list and mark their own notifications as read.
 - API tokens are random bearer secrets; only their SHA-256 hashes are persisted.
