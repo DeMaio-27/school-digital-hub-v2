@@ -74,7 +74,7 @@ final class AccountService
 
             $this->auditLog->record((int) $actor['id'], 'account.created', 'user', $id, ['role' => $role]);
             $this->pdo->commit();
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
@@ -102,7 +102,7 @@ final class AccountService
                 'class_name' => $className,
             ]);
             $this->pdo->commit();
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
@@ -131,7 +131,7 @@ final class AccountService
             $this->users->updatePassword($userId, password_hash($newPassword, PASSWORD_DEFAULT));
             $this->auditLog->record($userId, 'account.password_changed', 'user', $userId);
             $this->pdo->commit();
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
