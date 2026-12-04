@@ -14,7 +14,7 @@ if (PHP_SAPI !== 'cli' || $argc < 3) {
 }
 
 $configFile = dirname(__DIR__) . '/config.local.php';
-$config = require (is_file($configFile) ? $configFile : dirname(__DIR__) . '/config.php');
+$config = require(is_file($configFile) ? $configFile : dirname(__DIR__) . '/config.php');
 
 try {
     $pdo = ConnectionFactory::create($config);
