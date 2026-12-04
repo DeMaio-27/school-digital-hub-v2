@@ -18,6 +18,7 @@ final class AccountController
     {
         $this->users = new UserRepository($pdo);
         $this->service = new AccountService(
+            $pdo,
             $this->users,
             new TeacherClassRepository($pdo),
             new AuditLogRepository($pdo)
