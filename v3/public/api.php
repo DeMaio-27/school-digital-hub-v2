@@ -22,7 +22,8 @@ $config = require (is_file($configFile) ? $configFile : dirname(__DIR__) . '/con
 
 try {
     $pdo = ConnectionFactory::create($config);
-    $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    // Some Apache/FastCGI setups only expose the header after an internal redirect.
+    $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
     if (preg_match('/^Bearer\s+([a-f0-9]{64})$/i', $authorization, $matches) !== 1) {
         respond(401, ['error' => 'unauthorized']);
     }

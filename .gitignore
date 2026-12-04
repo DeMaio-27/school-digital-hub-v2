@@ -6,10 +6,6 @@
 /data/
 /logs/
 
-# Database configuration (contains credentials)
-/backend/config/db_config.php
-/backend/database/*.sql
-
 # IDE
 /.vscode/
 /.idea/

@@ -137,7 +137,7 @@ final class SchoolService
             throw new DomainException('Select a valid subject.');
         }
         $title = trim((string) ($input['title'] ?? ''));
-        if ($title === '' || strlen($title) > 180) {
+        if ($title === '' || mb_strlen($title) > 180) {
             throw new DomainException('Assessment title is required and must be at most 180 characters.');
         }
         $date = (string) ($input['due_date'] ?? '');
@@ -196,7 +196,7 @@ final class SchoolService
             || !$this->school->isActiveUser($recipientId)) {
             throw new DomainException('Select a valid recipient.');
         }
-        if ($subject === '' || strlen($subject) > 180 || $body === '') {
+        if ($subject === '' || mb_strlen($subject) > 180 || $body === '') {
             throw new DomainException('Subject and message body are required.');
         }
 
