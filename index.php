@@ -1,18 +1,7 @@
 <?php
-/**
- * School Digital Hub v2 - Homepage
- * Redirect automatico al login o alla dashboard
- */
 
-session_start();
+declare(strict_types=1);
 
-// Se loggato, redirect alla dashboard
-if (isset($_SESSION['user_id'])) {
-    header('Location: backend/dashboard.php');
-    exit;
-}
-
-// Altrimenti redirect al login
-header('Location: login.html');
+// The v3 application is the supported entry point for this repository.
+header('Location: v3/', true, 302);
 exit;
-?>

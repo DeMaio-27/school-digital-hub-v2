@@ -1,0 +1,124 @@
+name: PHP quality checks and release
+
+on:
+  push:
+    branches:
+      - main
+      - rebuild/v3-stable-foundation
+      - 'release/**'
+    tags:
+      - 'v*.*.*'
+  pull_request:
+    branches:
+      - main
+  create:
+    branches:
+      - 'release/**'
+
+concurrency:
+  group: php-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only by default. Publishing a GitHub Release is the only write-enabled job.
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: school_hub_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: v3
+    env:
+      SDH_TEST_DB_HOST: 127.0.0.1
+      SDH_TEST_DB_NAME: school_hub_test
+      SDH_TEST_DB_USER: root
+      SDH_TEST_DB_PASS: root
+      SDH_ADMIN_EMAIL: admin@school.local
+      SDH_ADMIN_PASSWORD: CI_ONLY_School_Hub_Admin_Password_2026
+      SDH_ADMIN_FIRST_NAME: CI
+      SDH_ADMIN_LAST_NAME: Administrator
+      SDH_SEED_DEMO_USERS: '1'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring, xml
+          coverage: none
+
+      - name: Validate Composer configuration
+        run: composer validate --no-check-publish
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Audit Composer dependencies
+        run: composer audit --no-interaction
+
+      - name: Check PHP syntax
+        run: composer lint
+
+      - name: Create the disposable test schema
+        run: php install.php
+        env:
+          SDH_DB_HOST: 127.0.0.1
+          SDH_DB_NAME: school_hub_test
+          SDH_DB_USER: root
+          SDH_DB_PASS: root
+
+      - name: Apply database migrations
+        run: php bin/migrate.php
+        env:
+          SDH_DB_HOST: 127.0.0.1
+          SDH_DB_NAME: school_hub_test
+          SDH_DB_USER: root
+          SDH_DB_PASS: root
+
+      - name: Verify migrations are idempotent
+        run: php bin/migrate.php
+        env:
+          SDH_DB_HOST: 127.0.0.1
+          SDH_DB_NAME: school_hub_test
+          SDH_DB_USER: root
+          SDH_DB_PASS: root
+
+      - name: Run unit and integration tests
+        run: composer test
+
+      - name: Run PHPStan
+        run: composer analyse
+
+      - name: Check code formatting
+        run: composer format:check
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/heads/release/')
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME#release/}"
+          gh release create "${TAG}" --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" --generate-notes --title "School Digital Hub ${TAG}"

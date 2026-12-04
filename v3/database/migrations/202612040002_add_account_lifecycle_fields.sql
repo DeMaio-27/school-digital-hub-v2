@@ -1,0 +1,2 @@
+ALTER TABLE users ADD COLUMN password_changed_at DATETIME NULL;
+ALTER TABLE users ADD COLUMN last_login_at DATETIME NULL;

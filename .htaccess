@@ -1,21 +1,30 @@
-# School Digital Hub v2 - Apache/XAMPP compatible configuration
+# School Digital Hub — Apache security defaults
 
-# Disable directory listing
 Options -Indexes
 
-# Protect common sensitive files without using DirectoryMatch
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # The legacy v2 application is archived and must not be served.
+    RewriteRule ^(?:backend|assets)(?:/|$) - [F,L,NC]
+    RewriteRule ^(?:login\.php|login\.html|dashboard\.html)$ - [F,L,NC]
+
+    # Never expose repository metadata or local environment files.
+    RewriteRule ^\.well-known/ - [L]
+    RewriteRule (^|/)\. - [F,L]
+</IfModule>
+
 <FilesMatch "^(\.env|\.htaccess|\.htpasswd|composer\.(json|lock)|.*\.(ini|log|sh))$">
     Require all denied
 </FilesMatch>
 
-# Compress text responses when the module is available
 <IfModule mod_deflate.c>
     AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json
 </IfModule>
 
-# Basic security headers when the module is available
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 </IfModule>

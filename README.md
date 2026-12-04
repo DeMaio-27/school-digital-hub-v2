@@ -1,120 +1,50 @@
-# ⚠️WORK IN PROGRESS⚠️ | 🏫 School Digital Hub v2 
+# School Digital Hub
 
-Piattaforma web di digitalizzazione scolastica con sistema di login a ruoli, dashboard personalizzate e backend PHP/MySQL.
+School Digital Hub è una web application PHP/MySQL per la gestione di attività scolastiche. La versione supportata è **v3**; il vecchio backend v2 è conservato nella repository per consultazione storica e non viene più servito da Apache.
 
-![PHP](https://img.shields.io/badge/PHP-8.x-777BB4?style=flat&logo=php&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=flat&logo=mysql&logoColor=white)
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white)
+## Avvio rapido (sviluppo locale)
 
----
+Requisiti: PHP 8.1+ con PDO MySQL, MySQL 8 o MariaDB 10.5+, Apache e Composer 2.
 
-## 🚀 Quick Start (5 minuti)
+1. Clona la repository nella document root di Apache.
+2. Copia `v3/config.php` in `v3/config.local.php` e imposta le credenziali del database.
+3. Imposta le variabili per il primo amministratore e avvia l'installer dalla cartella `v3`:
 
-### 1. Installa XAMPP
-Scarica e installa [XAMPP](https://www.apachefriends.org/download.html)
+   **PowerShell**
+   ```powershell
+   $env:SDH_ADMIN_EMAIL = "admin@example.test"
+   $env:SDH_ADMIN_PASSWORD = "Use-A-Unique-Password-Of-At-Least-16-Chars"
+   $env:SDH_ADMIN_FIRST_NAME = "School"
+   $env:SDH_ADMIN_LAST_NAME = "Administrator"
+   php install.php
+   Remove-Item Env:\\SDH_ADMIN_PASSWORD
+   ```
 
-### 2. Copia il progetto
-Metti la cartella `school-digital-hub-v2` in:
-- **Windows:** `C:\xampp\htdocs\`
-- **Mac:** `/Applications/XAMPP/htdocs/`
+   **Bash**
+   ```bash
+   export SDH_ADMIN_EMAIL="admin@example.test"
+   export SDH_ADMIN_PASSWORD="Use-A-Unique-Password-Of-At-Least-16-Chars"
+   export SDH_ADMIN_FIRST_NAME="School"
+   export SDH_ADMIN_LAST_NAME="Administrator"
+   php install.php
+   unset SDH_ADMIN_PASSWORD
+   ```
 
-### 3. Esegui il Setup
-1. Avvia **Apache** e **MySQL** su XAMPP
-2. Apri: `http://localhost/school-digital-hub-v2/backend/setup.php`
-3. Attendi 5 secondi (setup automatico)
-4. Clicca **"Vai al Login"**
+4. Esegui `composer install` e `php bin/migrate.php`.
+5. Apri `http://localhost/school-digital-hub-v2/v3/`.
 
-### 4. Accedi
-| Ruolo | Email | Password |
-|-------|-------|----------|
-| Studente | studente@school.com | studente123 |
-| Professore | professore@school.com | professore123 |
-| Admin | admin@school.com | admin123 |
+Per account docente/studente dimostrativi, abilita esplicitamente `SDH_SEED_DEMO_USERS=1`. Non usare mai gli account demo in un ambiente pubblico.
 
-**Fatto!** 🎉
+## Documentazione
 
----
+- [Guida applicativa e comandi di sviluppo](v3/README.md)
+- [Installazione e deployment](v3/DEPLOYMENT.md)
+- [Architettura](v3/ARCHITECTURE.md)
+- [Note della release](v3/RELEASE.md)
+- [Policy di sicurezza](SECURITY.md)
 
-## 📋 Cosa include
+La homepage del repository reindirizza a `/v3/`; gli endpoint della vecchia applicazione sono bloccati dalle regole Apache incluse.
 
-- ✅ **Login sicuro** con password hashate (bcrypt)
-- ✅ **3 ruoli:** Studente, Professore, Admin
-- ✅ **Dashboard personalizzate** per ogni ruolo
-- ✅ **Gestione voti** con medie automatiche
-- ✅ **Registro presenze**
-- ✅ **Orario scolastico**
-- ✅ **Sistema messaggi**
-- ✅ **Setup automatico** in 1 click
+## Avvertenza sui dati
 
----
-
-## 🛠️ Tecnologie
-
-| Frontend | Backend | Database |
-|----------|---------|----------|
-| HTML5 | PHP 8.x | MySQL 8.0 |
-| CSS3 | Sessioni PHP | MariaDB |
-| JavaScript | PDO | |
-
-**Strumenti:** XAMPP, phpMyAdmin, Git
-
----
-
-## 📁 Struttura
-
-```
-school-digital-hub-v2/
-├── backend/
-│   ├── config.php       # Configurazione DB
-│   ├── setup.php        # Installer automatico ⭐
-│   ├── login.php        # Login handler
-│   ├── dashboard.php    # Dashboard
-│   ├── logout.php       # Logout
-│   └── database/
-│       ├── schema.sql   # Struttura DB
-│       └── seed_users.php
-├── assets/              # CSS, JS, immagini
-├── index.php            # Homepage
-├── login.html           # Pagina login
-├── dashboard.html       # Dashboard UI
-├── INSTALL.md           # Guida completa
-└── README.md            # Questo file
-```
-
----
-
-## 🔐 Sicurezza
-
-- Password hashate con `password_hash()` (bcrypt)
-- Prepared statements (anti SQL injection)
-- Sessioni PHP con rigenerazione ID
-- Validazione input lato server
-
----
-
-## 📄 License
-
-MIT License - vedi file [LICENSE](LICENSE)
-
----
-
-## 👨‍💻 Autore
-
-**Federico De Maio**
-Studente di Informatica - Roma, Italia
-
-- GitHub: [@DeMaio-27](https://github.com/DeMaio-27)
-
----
-
-## 📚 Documentazione
-
-- [INSTALL.md](INSTALL.md) - Guida completa all'installazione
-- [backend/setup.php](backend/setup.php) - Esegui il setup automatico
-
----
-
-<p align="center">
-  <strong>⭐ Lascia una stella se ti piace!</strong>
-</p>
+Il progetto è una base applicativa dimostrativa e non un registro elettronico certificato. Prima di trattare dati personali reali di studenti servono una valutazione privacy/legale, un security review indipendente, una policy di conservazione, un piano di backup/restore testato, monitoraggio, rate limiting, procedure di recovery e un deployment HTTPS correttamente configurato.

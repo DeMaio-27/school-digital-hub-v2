@@ -1,0 +1,72 @@
+CREATE TABLE IF NOT EXISTS users (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ email VARCHAR(190) NOT NULL UNIQUE,
+ password_hash VARCHAR(255) NOT NULL,
+ first_name VARCHAR(80) NOT NULL,
+ last_name VARCHAR(80) NOT NULL,
+ role ENUM('student','teacher','admin') NOT NULL DEFAULT 'student',
+ class_name VARCHAR(30) NULL,
+ active TINYINT(1) NOT NULL DEFAULT 1,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS subjects (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ name VARCHAR(100) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS grades (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ student_id BIGINT UNSIGNED NOT NULL,
+ teacher_id BIGINT UNSIGNED NOT NULL,
+ subject_id BIGINT UNSIGNED NOT NULL,
+ grade DECIMAL(4,2) NOT NULL,
+ kind ENUM('written','oral','practical') NOT NULL DEFAULT 'written',
+ notes VARCHAR(500) NULL,
+ graded_on DATE NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_grade_student FOREIGN KEY(student_id) REFERENCES users(id) ON DELETE CASCADE,
+ CONSTRAINT fk_grade_teacher FOREIGN KEY(teacher_id) REFERENCES users(id) ON DELETE RESTRICT,
+ CONSTRAINT fk_grade_subject FOREIGN KEY(subject_id) REFERENCES subjects(id) ON DELETE RESTRICT,
+ INDEX idx_grades_student_date(student_id,graded_on)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS attendance (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ student_id BIGINT UNSIGNED NOT NULL,
+ teacher_id BIGINT UNSIGNED NOT NULL,
+ attendance_date DATE NOT NULL,
+ status ENUM('present','absent','excused') NOT NULL,
+ note VARCHAR(500) NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_attendance_student_day(student_id,attendance_date),
+ CONSTRAINT fk_att_student FOREIGN KEY(student_id) REFERENCES users(id) ON DELETE CASCADE,
+ CONSTRAINT fk_att_teacher FOREIGN KEY(teacher_id) REFERENCES users(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS assessments (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ class_name VARCHAR(30) NOT NULL,
+ subject_id BIGINT UNSIGNED NOT NULL,
+ teacher_id BIGINT UNSIGNED NOT NULL,
+ title VARCHAR(180) NOT NULL,
+ due_date DATE NOT NULL,
+ details TEXT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_ass_subject FOREIGN KEY(subject_id) REFERENCES subjects(id) ON DELETE RESTRICT,
+ CONSTRAINT fk_ass_teacher FOREIGN KEY(teacher_id) REFERENCES users(id) ON DELETE RESTRICT,
+ INDEX idx_assessments_class_date(class_name,due_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS messages (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ sender_id BIGINT UNSIGNED NOT NULL,
+ recipient_id BIGINT UNSIGNED NOT NULL,
+ subject VARCHAR(180) NOT NULL,
+ body TEXT NOT NULL,
+ read_at DATETIME NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_msg_sender FOREIGN KEY(sender_id) REFERENCES users(id) ON DELETE CASCADE,
+ CONSTRAINT fk_msg_recipient FOREIGN KEY(recipient_id) REFERENCES users(id) ON DELETE CASCADE,
+ INDEX idx_messages_recipient(recipient_id,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

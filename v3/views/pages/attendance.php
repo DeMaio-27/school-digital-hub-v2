@@ -1,0 +1,1 @@
+<?php ?><h1>Registro presenze</h1><div class="card"><table><tr><th>Data</th><th>Stato</th><th>Note</th></tr><?php foreach($rows as $r):?><tr><td><?=h($r['attendance_date'])?></td><td><?=h($r['status'])?></td><td><?=h($r['note'])?></td></tr><?php endforeach?></table><?php if(!$rows):?><p class="muted">Nessuna registrazione.</p><?php endif?></div>
