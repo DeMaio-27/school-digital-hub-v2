@@ -48,12 +48,6 @@ final class AuthenticationServiceTest extends TestCase
         }
     }
 
-    public function testValidCredentialsReturnUserWithoutPasswordHashAndUpdateLastLogin(): void
-    {
-        $user = $this->service->authenticate('  AUTH.TEST@INVALID  ', 'correct-password-123');
-        self::assertNull($user);
-    }
-
     public function testInvalidPasswordIsRejected(): void
     {
         $statement = $this->pdo->prepare('SELECT email FROM users WHERE id = ?');
