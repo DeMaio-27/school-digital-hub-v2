@@ -12,6 +12,22 @@ final class AuditLogRepository
     }
 
     /** @param array<string, mixed> $metadata */
+    /** @return list<array<string, mixed>> */
+    public function listRecent(int $limit = 100): array
+    {
+        $limit = max(1, min($limit, 250));
+        $statement = $this->pdo->query(
+            'SELECT a.id, a.action, a.entity_type, a.entity_id, a.metadata, a.ip_address,
+                    a.created_at, u.email AS actor_email, u.first_name, u.last_name
+             FROM audit_logs a
+             LEFT JOIN users u ON u.id = a.actor_id
+             ORDER BY a.created_at DESC, a.id DESC
+             LIMIT ' . $limit
+        );
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function record(?int $actorId, string $action, string $entityType, ?int $entityId, array $metadata = []): void
     {
         $statement = $this->pdo->prepare(
