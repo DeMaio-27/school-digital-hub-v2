@@ -1,46 +1,30 @@
 # Architecture
 
-## Design goals
+## Request flow
 
-The application is being migrated from a single-file PHP implementation to a modular, testable architecture. The migration is incremental so existing local workflows remain usable while each extracted capability receives focused tests.
+The v3 web entry point is `index.php`. It initializes configuration, the session and database connection, then registers named GET and POST handlers in `App\\Http\\Router`. Only explicitly registered method/action pairs are dispatched. POST requests require a valid CSRF token before action handling.
 
-## Current components
+GET handlers resolve the current user, enforce roles and retrieve data through controllers. Each protected request reloads the user record and checks that the account is active; a deactivated account's current web session is cleared on its next protected request.
 
-- `src/Controllers`: HTTP-facing orchestration. Controllers translate requests into service calls and return application data.
-- `src/Services`: business rules and transaction boundaries. Current examples include authentication, grade creation, attendance, assessments, messaging, class authorization and account lifecycle operations.
-- `src/Repositories`: PDO persistence. SQL for extracted workflows belongs here, not in presentation code.
-- `src/Database`: connection construction and versioned schema migrations.
-- `src/Security`: CSRF primitives and security-related helpers.
-- `src/Support`: framework-independent presentation helpers.
-- `views`: target location for templates as the remaining legacy page handlers are extracted.
-- `public/api.php`: token-authenticated, read-only JSON API.
-- `tests/Unit` and `tests/Integration`: isolated tests and MySQL-backed workflow tests.
+## Presentation
 
-## Authorization model
+PHP templates are stored in `views/pages/`; shared navigation, styling and messages are in `views/layouts/app.php`. `App\\Support\\View` renders templates with an explicit data array and rejects invalid template paths. Templates contain presentation only; database access and route dispatch stay outside the view layer.
 
-Administrators can manage all classes. Teachers must have an explicit row in `teacher_class_assignments` for the student's class before they can create grades or attendance records, or publish assessments for that class. Authorization is enforced in application services, not by hiding controls in the UI.
+## Business boundaries
 
-The first access-control migration assigns the demonstration teacher to class `3A`. Production deployments must create their own assignments through the administrative workflow.
+- Controllers coordinate application use cases.
+- Services enforce business rules and transaction boundaries.
+- Repositories contain parameterized SQL operations.
+- Database migrations add versioned, checksummed schema changes.
+- API bearer tokens are stored as SHA-256 hashes and checked against token revocation, expiration and account activation.
+- Unit tests cover router dispatch and CSRF/escaping helpers; MySQL integration tests exercise account lifecycle, token authorization and school workflows.
 
-## Persistence and migrations
+## Account lifecycle and API tokens
 
-The initial schema is created by the CLI-only installer. Subsequent changes are additive SQL migrations in `database/migrations`, ordered by filename. The migration runner stores SHA-256 checksums, rejects edits to already-applied migrations and serializes execution with a MySQL advisory lock.
+Only administrators can activate/deactivate other accounts or revoke tokens. The current administrator cannot deactivate their own account, and the last active administrator is protected. Deactivation atomically marks the account inactive, revokes all of its active API tokens and records an audit event. Re-activation does not restore previously revoked tokens.
 
-MySQL DDL is not transactionally reversible. Migrations must therefore be written to be safe to retry after partial execution. Never edit an applied migration; add a new migration instead.
+The administrative token listing deliberately excludes token hashes and plaintext secrets. Individual revocation is audited. The API remains read-only and rejects unknown, expired, revoked or inactive-owner tokens through the token repository's authorization lookup.
 
-## Audit, notifications and API
+## Release status
 
-- Grade creation writes the grade, an audit event and a student notification in one database transaction.
-- Administrators can inspect the most recent audit events through the dedicated audit controller and repository query.
-- Account creation, teacher/class assignment and password changes emit audit events.
-- Users can list and mark their own notifications as read.
-- API tokens are random bearer secrets; only their SHA-256 hashes are persisted.
-- The current API is read-only and exposes the authenticated user's profile and unread notifications.
-
-## Quality gates
-
-GitHub Actions runs Composer validation, PHP syntax checks, schema setup, migrations (including a repeat run to verify idempotence), PHPUnit unit/integration tests and PHPStan against a disposable MySQL service. PHP-CS-Fixer checks formatting on every quality run; a push-triggered workflow also applies the formatter and commits any required formatting changes back to the working branch. Developers can run `composer format` locally to apply the same rules.
-
-## Known migration work
-
-The current web entry point still contains legacy page rendering and some non-extracted handlers. The grade workflow has been moved behind Controller/Service/Repository boundaries; attendance, assessment, messaging, dashboard and account page rendering are being migrated in subsequent changes. The next architectural step is a dedicated router and template layer, followed by removal of the transitional monolith after behavior parity is tested.
+See [RELEASE_CANDIDATE.md](RELEASE_CANDIDATE.md) for candidate scope, release gates and known operational limitations.

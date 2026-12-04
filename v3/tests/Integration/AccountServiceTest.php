@@ -165,9 +165,45 @@ final class AccountServiceTest extends TestCase
         self::assertNull($this->tokens->findActive($hash));
     }
 
-    public function testLastAdministratorSafetyCheckDoesNotAllowInvalidRoleMutation(): void
+    public function testLastActiveAdministratorCannotBeDeactivated(): void
     {
-        $this->expectException(DomainException::class);
-        $this->service->setActive(['id' => 90001, 'role' => 'teacher'], 90002, false);
+        $insert = $this->pdo->prepare(
+            'INSERT INTO users (email, password_hash, first_name, last_name, role)
+             VALUES (?, ?, ?, ?, ?)'
+        );
+        $insert->execute([
+            bin2hex(random_bytes(5)) . '@last-admin.test',
+            password_hash('another-admin-password', PASSWORD_DEFAULT),
+            'Other',
+            'Administrator',
+            'admin',
+        ]);
+        $lastAdminId = (int) $this->pdo->lastInsertId();
+
+        $activeAdminIds = $this->pdo->query(
+            "SELECT id FROM users WHERE role = 'admin' AND active = 1"
+        )->fetchAll(\PDO::FETCH_COLUMN);
+        $disableAdmins = $this->pdo->prepare(
+            "UPDATE users SET active = 0 WHERE role = 'admin' AND id <> ?"
+        );
+        $disableAdmins->execute([$lastAdminId]);
+
+        try {
+            $this->service->setActive($this->admin, $lastAdminId, false);
+            self::fail('The last active administrator must remain enabled.');
+        } catch (DomainException $exception) {
+            self::assertSame(
+                'The last active administrator cannot be deactivated.',
+                $exception->getMessage()
+            );
+        } finally {
+            $restore = $this->pdo->prepare('UPDATE users SET active = 1 WHERE id = ?');
+            foreach ($activeAdminIds as $adminId) {
+                $restore->execute([(int) $adminId]);
+            }
+            $delete = $this->pdo->prepare('DELETE FROM users WHERE id = ?');
+            $delete->execute([$lastAdminId]);
+        }
     }
+
 }
