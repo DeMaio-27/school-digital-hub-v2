@@ -1,0 +1,1 @@
+<?php ?><h1>Pagina non trovata</h1><p class="muted">La pagina richiesta non esiste oppure non è disponibile.</p><a class="btn" href="?">Torna alla dashboard</a>

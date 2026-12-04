@@ -1,0 +1,1 @@
+<?php ?><h1>Verifiche</h1><div class="card"><table><tr><th>Data</th><th>Materia</th><th>Titolo</th><th>Dettagli</th></tr><?php foreach($rows as $r):?><tr><td><?=h($r['due_date'])?></td><td><?=h($r['subject'])?></td><td><?=h($r['title'])?></td><td><?=h($r['details'])?></td></tr><?php endforeach?></table></div>
