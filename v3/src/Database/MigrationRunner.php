@@ -12,6 +12,7 @@ final class MigrationRunner
     {
     }
 
+    /** @return list<string> */
     public function migrate(string $directory): array
     {
         $this->pdo->exec(
@@ -35,6 +36,7 @@ final class MigrationRunner
         }
     }
 
+    /** @return list<string> */
     private function applyPendingMigrations(string $directory): array
     {
         $applied = $this->pdo->query('SELECT version, checksum FROM schema_migrations')
