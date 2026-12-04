@@ -125,6 +125,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add v3/src v3/tests v3/bin
+          git add src tests bin
           git commit -m "style: apply PHP-CS-Fixer"
           git push origin HEAD:"${GITHUB_REF_NAME}"
