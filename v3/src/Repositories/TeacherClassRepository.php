@@ -32,6 +32,7 @@ final class TeacherClassRepository
         $statement->execute(['teacher_id' => $teacherId, 'class_name' => $className]);
     }
 
+    /** @return list<string> */
     public function classesForTeacher(int $teacherId): array
     {
         $statement = $this->pdo->prepare(
@@ -40,6 +41,6 @@ final class TeacherClassRepository
         );
         $statement->execute(['teacher_id' => $teacherId]);
 
-        return array_column($statement->fetchAll(PDO::FETCH_ASSOC), 'class_name');
+        return array_map('strval', array_column($statement->fetchAll(PDO::FETCH_ASSOC), 'class_name'));
     }
 }
