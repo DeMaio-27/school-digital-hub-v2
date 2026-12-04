@@ -22,6 +22,7 @@ final class NotificationRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    /** @return list<array<string, mixed>> */
     public function listUnread(int $userId): array
     {
         $statement = $this->pdo->prepare(
