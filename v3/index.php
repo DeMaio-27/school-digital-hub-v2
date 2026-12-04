@@ -366,7 +366,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             throw new DomainException('Operazione non riconosciuta.');
         }
     } catch (Throwable $exception) {
-        $error = $exception instanceof RuntimeException || $exception instanceof DomainException
+        if ($exception instanceof PDOException) {
+            error_log($exception->getMessage());
+        }
+        // PDOException extends RuntimeException: never show database errors to users.
+        $error = ($exception instanceof RuntimeException || $exception instanceof DomainException)
+            && !$exception instanceof PDOException
             ? $exception->getMessage()
             : 'Operazione non riuscita. Controlla i dati inseriti.';
         $_GET['page'] = match ($action) {
