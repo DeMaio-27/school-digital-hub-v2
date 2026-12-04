@@ -43,6 +43,7 @@ The installer is CLI-only. Migrations are versioned, checksummed and serialized 
 composer test
 composer lint
 composer analyse
+composer format        # apply automatic formatting
 composer format:check
 ```
 
