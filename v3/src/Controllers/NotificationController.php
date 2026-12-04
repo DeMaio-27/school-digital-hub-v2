@@ -12,6 +12,7 @@ final class NotificationController
     {
     }
 
+    /** @return list<array<string, mixed>> */
     public function index(int $userId): array
     {
         return $this->notifications->listUnread($userId);
