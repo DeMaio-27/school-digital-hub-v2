@@ -1,12 +1,16 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Controllers;
+
 use App\Repositories\ApiTokenRepository;
 use App\Repositories\AuditLogRepository;
 use App\Repositories\TeacherClassRepository;
 use App\Repositories\UserRepository;
 use App\Services\AccountService;
 use PDO;
+
 final class AccountController
 {
     private readonly AccountService $service;
@@ -17,7 +21,11 @@ final class AccountController
         $this->users = new UserRepository($pdo);
         $this->tokens = new ApiTokenRepository($pdo);
         $this->service = new AccountService(
-            $pdo, $this->users, $this->tokens, new TeacherClassRepository($pdo), new AuditLogRepository($pdo)
+            $pdo,
+            $this->users,
+            $this->tokens,
+            new TeacherClassRepository($pdo),
+            new AuditLogRepository($pdo)
         );
     }
     /** @param array<string, mixed> $actor

@@ -1,12 +1,16 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Services;
+
 use App\Repositories\ApiTokenRepository;
 use App\Repositories\AuditLogRepository;
 use App\Repositories\TeacherClassRepository;
 use App\Repositories\UserRepository;
 use DomainException;
 use PDO;
+
 final class AccountService
 {
     public function __construct(
@@ -135,7 +139,10 @@ final class AccountService
             $this->users->setActive($targetUserId, $active);
             $revokedTokens = $active ? 0 : $this->tokens->revokeForUser($targetUserId);
             $this->auditLog->record(
-                (int) $actor['id'], $active ? 'account.activated' : 'account.deactivated', 'user', $targetUserId,
+                (int) $actor['id'],
+                $active ? 'account.activated' : 'account.deactivated',
+                'user',
+                $targetUserId,
                 ['revoked_tokens' => $revokedTokens]
             );
             $this->pdo->commit();
@@ -163,7 +170,10 @@ final class AccountService
                 throw new DomainException('API token could not be revoked.');
             }
             $this->auditLog->record(
-                (int) $actor['id'], 'api_token.revoked', 'api_token', $tokenId,
+                (int) $actor['id'],
+                'api_token.revoked',
+                'api_token',
+                $tokenId,
                 ['user_id' => (int) $token['user_id'], 'name' => $token['name']]
             );
             $this->pdo->commit();
