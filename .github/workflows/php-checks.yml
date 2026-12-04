@@ -1,23 +1,42 @@
-name: PHP checks
+name: PHP quality checks
+
 on:
   push:
-    branches: [main, rebuild/v3-stable-foundation]
+    branches:
+      - main
+      - rebuild/v3-stable-foundation
   pull_request:
-    branches: [main]
+    branches:
+      - main
+
+permissions:
+  contents: read
+
 jobs:
-  lint:
+  quality:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v3
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          extensions: pdo_mysql
-      - name: PHP syntax check
-        run: find v3 -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: Verify schema and required protections
-        run: |
-          grep -q 'FOREIGN KEY' v3/schema.sql
-          grep -q 'function check_csrf' v3/index.php
-          grep -q 'password_verify' v3/index.php
-          grep -q 'session_regenerate_id' v3/index.php
+          extensions: pdo_mysql, mbstring, xml
+          coverage: none
+
+      - name: Validate Composer configuration
+        run: composer validate --no-check-publish
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Check PHP syntax
+        run: find . -path ./vendor -prune -o -path ./.phpunit.cache -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Run unit tests
+        run: composer test
