@@ -3,14 +3,43 @@ declare(strict_types=1);
 $configFile=__DIR__.'/config.local.php';
 $configPath=is_file($configFile)?$configFile:__DIR__.'/config.php';
 $config=require $configPath;
+
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'App\\\\';
+    if (!str_starts_with($class, $prefix)) {
+        return;
+    }
+
+    $relativeClass = substr($class, strlen($prefix));
+    $file = __DIR__ . '/src/' . str_replace('\\\\', '/', $relativeClass) . '.php';
+
+    if (is_file($file)) {
+        require $file;
+    }
+});
+
 session_name($config['session_name']);
 session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off','httponly'=>true,'samesite'=>'Lax']);
 session_start();
-try {$db=new PDO("mysql:host={$config['db_host']};dbname={$config['db_name']};charset=utf8mb4",$config['db_user'],$config['db_pass'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);}
+try {$db=\App\Database\ConnectionFactory::create($config);}
 catch(Throwable $e){http_response_code(503);exit('Database non disponibile. Verifica v3/config.local.php e avvia v3/install.php.');}
-function h($v):string{return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
-function csrf():string{if(empty($_SESSION['_csrf']))$_SESSION['_csrf']=bin2hex(random_bytes(32));return $_SESSION['_csrf'];}
-function check_csrf():void{if(!hash_equals($_SESSION['_csrf']??'',$_POST['_csrf']??'')){http_response_code(419);exit('Sessione scaduta. Ricarica la pagina e riprova.');}}
+function h($value): string
+{
+    return \App\Support\Html::escape($value);
+}
+
+function csrf(): string
+{
+    return \App\Security\CsrfToken::issue();
+}
+
+function check_csrf(): void
+{
+    if (!\App\Security\CsrfToken::validate($_POST['_csrf'] ?? null)) {
+        http_response_code(419);
+        exit('Sessione scaduta. Ricarica la pagina e riprova.');
+    }
+}
 function me():?array{return $_SESSION['user']??null;}
 function require_user():array{if(!me()){header('Location: ?page=login');exit;}return me();}
 function require_role(array $roles):array{$u=require_user();if(!in_array($u['role'],$roles,true)){http_response_code(403);exit('Permessi insufficienti.');}return $u;}
@@ -24,7 +53,7 @@ if($page==='logout'){$_SESSION=[];session_destroy();go('login');}
 if($_SERVER['REQUEST_METHOD']==='POST'){
  check_csrf();$action=$_POST['action']??'';
  try{
-  if($action==='login'){$email=strtolower(trim($_POST['email']??''));$q=$db->prepare('SELECT id,email,password_hash,first_name,last_name,role,class_name FROM users WHERE email=? AND active=1');$q->execute([$email]);$u=$q->fetch();if($u&&password_verify($_POST['password']??'',$u['password_hash'])){session_regenerate_id(true);$_SESSION['user']=$u;unset($_SESSION['_csrf']);flash('Accesso effettuato.');go();}throw new RuntimeException('Credenziali non valide.');}
+  if($action==='login'){$email=strtolower(trim($_POST['email']??''));$q=$db->prepare('SELECT id,email,password_hash,first_name,last_name,role,class_name FROM users WHERE email=? AND active=1');$q->execute([$email]);$u=$q->fetch();if($u&&password_verify($_POST['password']??'',$u['password_hash'])){session_regenerate_id(true);$_SESSION['user']=$u;\App\Security\CsrfToken::invalidate();flash('Accesso effettuato.');go();}throw new RuntimeException('Credenziali non valide.');}
   $u=require_user();
   if($action==='grade'){require_role(['teacher','admin']);$student=(int)$_POST['student_id'];$subject=(int)$_POST['subject_id'];$grade=(float)$_POST['grade'];if($grade<1||$grade>10)throw new RuntimeException('Il voto deve essere compreso tra 1 e 10.');$q=$db->prepare("INSERT INTO grades(student_id,teacher_id,subject_id,grade,kind,notes,graded_on) VALUES(?,?,?,?,?,?,?)");$q->execute([$student,$u['id'],$subject,$grade,$_POST['kind'],trim($_POST['notes']??''),$_POST['graded_on']]);flash('Voto registrato.');go('manage');}
   if($action==='attendance'){require_role(['teacher','admin']);$q=$db->prepare('INSERT INTO attendance(student_id,teacher_id,attendance_date,status,note) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE teacher_id=VALUES(teacher_id),status=VALUES(status),note=VALUES(note)');$q->execute([(int)$_POST['student_id'],$u['id'],$_POST['attendance_date'],$_POST['status'],trim($_POST['note']??'')]);flash('Presenza aggiornata.');go('manage');}
