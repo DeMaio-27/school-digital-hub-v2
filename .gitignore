@@ -7,8 +7,8 @@
 /logs/
 
 # Database configuration (contains credentials)
-/backend/config/db_config.php
-/backend/database/*.sql
+/legacy/v2/backend/config/db_config.php
+/legacy/v2/backend/database/*.sql
 
 # IDE
 /.vscode/

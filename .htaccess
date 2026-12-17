@@ -6,8 +6,7 @@ Options -Indexes
     RewriteEngine On
 
     # The legacy v2 application is archived and must not be served.
-    RewriteRule ^(?:backend|assets)(?:/|$) - [F,L,NC]
-    RewriteRule ^(?:login\.php|login\.html|dashboard\.html)$ - [F,L,NC]
+    RewriteRule ^legacy(?:/|$) - [F,L,NC]
 
     # Never expose repository metadata or local environment files.
     RewriteRule ^\.well-known/ - [L]
