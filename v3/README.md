@@ -4,7 +4,7 @@ A PHP and MySQL application for managing school workflows, including grades, att
 
 ## Requirements
 
-- PHP 8.1+ with PDO and pdo_mysql
+- PHP 8.1+ with PDO, pdo_mysql and mbstring
 - MySQL 8.0+ or MariaDB 10.5+
 - Apache 2.4 with `AllowOverride All` (for the included access-control rules)
 - Composer 2

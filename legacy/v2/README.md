@@ -1,7 +1,7 @@
-# School Digital Hub v2 (archiviato)
+# School Digital Hub v2 (archived)
 
-Questa cartella contiene la versione 2 di School Digital Hub, il mio progetto finale delle superiori. È conservata solo come riferimento storico: mostra da dove è partito il progetto prima della riscrittura in v3.
+This folder contains version 2 of School Digital Hub, my high school final project. It is kept only as a historical reference: it shows where the project started before the v3 rewrite.
 
-**Non usarla.** Non riceve aggiornamenti di sicurezza e non è servita da Apache: il file `legacy/.htaccess` nega l'accesso e il `.htaccess` nella root blocca tutto il percorso `legacy/`. Le credenziali che contiene (`root` senza password, `password123` nel seed) sono valori di sviluppo locale con XAMPP.
+**Do not use it.** It receives no security updates and is not served by Apache: `legacy/.htaccess` denies access and the root `.htaccess` blocks the whole `legacy/` path. The credentials it contains (`root` with no password, `password123` in the seed) are local development values for XAMPP.
 
-La versione supportata è in [`v3/`](../../v3/README.md).
+The supported version is in [`v3/`](../../v3/README.md).
