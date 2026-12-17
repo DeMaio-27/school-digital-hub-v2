@@ -30,30 +30,35 @@ final class GradeService
     {
         $student = $this->students->findActiveStudent((int) ($input['student_id'] ?? 0));
         if ($student === null) {
-            throw new DomainException('Student account not found.');
+            throw new DomainException('Studente non trovato.');
         }
 
         $this->authorization->assertCanManageStudent($actor, $student);
 
         $grade = filter_var($input['grade'] ?? null, FILTER_VALIDATE_FLOAT);
         if ($grade === false || $grade < 1 || $grade > 10) {
-            throw new DomainException('Grade must be between 1 and 10.');
+            throw new DomainException('Il voto deve essere compreso tra 1 e 10.');
         }
 
         $kind = (string) ($input['kind'] ?? '');
         if (!in_array($kind, ['written', 'oral', 'practical'], true)) {
-            throw new DomainException('Invalid grade type.');
+            throw new DomainException('Tipo di voto non valido.');
         }
 
         $date = (string) ($input['graded_on'] ?? '');
         $parsedDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if ($parsedDate === false || $parsedDate->format('Y-m-d') !== $date) {
-            throw new DomainException('Invalid grade date.');
+            throw new DomainException('Data del voto non valida.');
         }
 
         $subjectId = filter_var($input['subject_id'] ?? null, FILTER_VALIDATE_INT);
         if ($subjectId === false || $subjectId < 1) {
-            throw new DomainException('Select a valid subject.');
+            throw new DomainException('Seleziona una materia valida.');
+        }
+
+        $notes = trim((string) ($input['notes'] ?? ''));
+        if (mb_strlen($notes) > 500) {
+            throw new DomainException('Le note possono avere al massimo 500 caratteri.');
         }
 
         $this->pdo->beginTransaction();
@@ -64,7 +69,7 @@ final class GradeService
                 'subject_id' => $subjectId,
                 'grade' => $grade,
                 'kind' => $kind,
-                'notes' => trim((string) ($input['notes'] ?? '')),
+                'notes' => $notes,
                 'graded_on' => $date,
             ]);
             $this->auditLog->record((int) $actor['id'], 'grade.created', 'grade', $id, [
@@ -74,8 +79,8 @@ final class GradeService
             $this->notifications->create(
                 (int) $student['id'],
                 'grade.created',
-                'New grade published',
-                'A new grade is available in your student area.'
+                'Nuovo voto pubblicato',
+                'Nella tua area studente è disponibile un nuovo voto.'
             );
             $this->pdo->commit();
 

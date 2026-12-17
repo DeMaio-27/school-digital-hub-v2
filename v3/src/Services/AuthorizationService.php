@@ -20,7 +20,7 @@ final class AuthorizationService
 
         if (($actor['role'] ?? null) !== 'teacher'
             || !$this->assignments->teacherHasClass((int) $actor['id'], $className)) {
-            throw new DomainException('You are not assigned to this class.');
+            throw new DomainException('Non sei assegnato a questa classe.');
         }
     }
 
@@ -31,12 +31,12 @@ final class AuthorizationService
     public function assertCanManageStudent(array $actor, array $student): void
     {
         if (($student['role'] ?? null) !== 'student') {
-            throw new DomainException('The selected account is not a student.');
+            throw new DomainException("L'account selezionato non è uno studente.");
         }
 
         $className = (string) ($student['class_name'] ?? '');
         if ($className === '') {
-            throw new DomainException('The student is not assigned to a class.');
+            throw new DomainException('Lo studente non è assegnato a una classe.');
         }
 
         $this->assertCanManageClass($actor, $className);

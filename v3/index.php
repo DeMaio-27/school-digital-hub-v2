@@ -61,6 +61,23 @@ function h(mixed $value): string
     return \App\Support\Html::escape($value);
 }
 
+/** Italian label for the role, grade type and attendance values stored in the database. */
+function label(mixed $value): string
+{
+    return match ((string) $value) {
+        'student' => 'Studente',
+        'teacher' => 'Docente',
+        'admin' => 'Amministratore',
+        'written' => 'Scritto',
+        'oral' => 'Orale',
+        'practical' => 'Pratico',
+        'present' => 'Presente',
+        'absent' => 'Assente',
+        'excused' => 'Giustificato',
+        default => (string) $value,
+    };
+}
+
 function csrf(): string
 {
     return CsrfToken::issue();
@@ -366,12 +383,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             throw new DomainException('Operazione non riconosciuta.');
         }
     } catch (Throwable $exception) {
-        if ($exception instanceof PDOException) {
-            error_log($exception->getMessage());
-        }
         // PDOException extends RuntimeException: never show database errors to users.
-        $error = ($exception instanceof RuntimeException || $exception instanceof DomainException)
-            && !$exception instanceof PDOException
+        $showToUser = ($exception instanceof RuntimeException || $exception instanceof DomainException)
+            && !$exception instanceof PDOException;
+        if (!$showToUser) {
+            error_log(sprintf('[school-digital-hub] %s: %s', $exception::class, $exception->getMessage()));
+        }
+        $error = $showToUser
             ? $exception->getMessage()
             : 'Operazione non riuscita. Controlla i dati inseriti.';
         $_GET['page'] = match ($action) {

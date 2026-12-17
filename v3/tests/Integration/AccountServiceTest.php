@@ -148,7 +148,7 @@ final class AccountServiceTest extends TestCase
             $this->service->setActive($actor, (int) $this->admin['id'], false);
             self::fail('Expected account deactivation to be rejected.');
         } catch (DomainException $exception) {
-            self::assertSame('Administrator privileges are required.', $exception->getMessage());
+            self::assertSame('Servono i permessi di amministratore.', $exception->getMessage());
         }
 
         $this->expectException(DomainException::class);
@@ -193,7 +193,7 @@ final class AccountServiceTest extends TestCase
             self::fail('The last active administrator must remain enabled.');
         } catch (DomainException $exception) {
             self::assertSame(
-                'The last active administrator cannot be deactivated.',
+                "Non puoi disattivare l'ultimo amministratore attivo.",
                 $exception->getMessage()
             );
         } finally {

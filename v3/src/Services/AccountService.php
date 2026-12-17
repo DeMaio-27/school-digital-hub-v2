@@ -27,28 +27,34 @@ final class AccountService
     {
         $this->assertAdministrator($actor);
         $email = strtolower(trim((string) ($input['email'] ?? '')));
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new DomainException('A valid email address is required.');
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190) {
+            throw new DomainException('Inserisci un indirizzo email valido.');
         }
         if ($this->users->findByEmail($email) !== null) {
-            throw new DomainException('An account with this email already exists.');
+            throw new DomainException('Esiste già un account con questa email.');
         }
         $role = (string) ($input['role'] ?? '');
         if (!in_array($role, ['student', 'teacher', 'admin'], true)) {
-            throw new DomainException('Invalid account role.');
+            throw new DomainException("Ruolo dell'account non valido.");
         }
         $password = (string) ($input['password'] ?? '');
         if (strlen($password) < 12) {
-            throw new DomainException('Initial password must contain at least 12 characters.');
+            throw new DomainException('La password iniziale deve avere almeno 12 caratteri.');
         }
         $firstName = trim((string) ($input['first_name'] ?? ''));
         $lastName = trim((string) ($input['last_name'] ?? ''));
         if ($firstName === '' || $lastName === '') {
-            throw new DomainException('First name and last name are required.');
+            throw new DomainException('Nome e cognome sono obbligatori.');
+        }
+        if (mb_strlen($firstName) > 80 || mb_strlen($lastName) > 80) {
+            throw new DomainException('Nome e cognome possono avere al massimo 80 caratteri.');
         }
         $className = trim((string) ($input['class_name'] ?? ''));
+        if (mb_strlen($className) > 30) {
+            throw new DomainException('Il nome della classe può avere al massimo 30 caratteri.');
+        }
         if ($role === 'student' && $className === '') {
-            throw new DomainException('A class is required for student accounts.');
+            throw new DomainException('Per gli studenti la classe è obbligatoria.');
         }
         $this->pdo->beginTransaction();
         try {
@@ -76,8 +82,8 @@ final class AccountService
         $this->assertAdministrator($actor);
         $teacher = $this->users->findById($teacherId);
         $className = trim($className);
-        if ($teacher === null || $teacher['role'] !== 'teacher' || $className === '') {
-            throw new DomainException('Select a valid teacher and class.');
+        if ($teacher === null || $teacher['role'] !== 'teacher' || $className === '' || mb_strlen($className) > 30) {
+            throw new DomainException('Seleziona un docente e una classe validi.');
         }
         $this->pdo->beginTransaction();
         try {
@@ -97,13 +103,13 @@ final class AccountService
         $userId = (int) ($actor['id'] ?? 0);
         $currentHash = $this->users->findPasswordHash($userId);
         if ($currentHash === null || !password_verify($currentPassword, $currentHash)) {
-            throw new DomainException('Current password is incorrect.');
+            throw new DomainException('La password attuale non è corretta.');
         }
         if (strlen($newPassword) < 12) {
-            throw new DomainException('New password must contain at least 12 characters.');
+            throw new DomainException('La nuova password deve avere almeno 12 caratteri.');
         }
         if (password_verify($newPassword, $currentHash)) {
-            throw new DomainException('Choose a password different from the current one.');
+            throw new DomainException('Scegli una password diversa da quella attuale.');
         }
         $this->pdo->beginTransaction();
         try {
@@ -122,17 +128,17 @@ final class AccountService
     {
         $this->assertAdministrator($actor);
         if ($targetUserId === (int) ($actor['id'] ?? 0)) {
-            throw new DomainException('You cannot deactivate your own account.');
+            throw new DomainException('Non puoi disattivare il tuo account.');
         }
         $target = $this->users->findById($targetUserId);
         if ($target === null) {
-            throw new DomainException('Account not found.');
+            throw new DomainException('Account non trovato.');
         }
         if ((int) $target['active'] === (int) $active) {
             return;
         }
         if (!$active && $target['role'] === 'admin' && $this->users->countActiveAdministrators() <= 1) {
-            throw new DomainException('The last active administrator cannot be deactivated.');
+            throw new DomainException("Non puoi disattivare l'ultimo amministratore attivo.");
         }
         $this->pdo->beginTransaction();
         try {
@@ -159,15 +165,15 @@ final class AccountService
         $this->assertAdministrator($actor);
         $token = $this->tokens->findById($tokenId);
         if ($token === null) {
-            throw new DomainException('API token not found.');
+            throw new DomainException('Token API non trovato.');
         }
         if ($token['revoked_at'] !== null) {
-            throw new DomainException('API token is already revoked.');
+            throw new DomainException('Il token API è già stato revocato.');
         }
         $this->pdo->beginTransaction();
         try {
             if (!$this->tokens->revoke($tokenId)) {
-                throw new DomainException('API token could not be revoked.');
+                throw new DomainException('Impossibile revocare il token API.');
             }
             $this->auditLog->record(
                 (int) $actor['id'],
@@ -188,7 +194,7 @@ final class AccountService
     private function assertAdministrator(array $actor): void
     {
         if (($actor['role'] ?? null) !== 'admin') {
-            throw new DomainException('Administrator privileges are required.');
+            throw new DomainException('Servono i permessi di amministratore.');
         }
     }
 }

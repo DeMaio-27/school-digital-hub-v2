@@ -1,10 +1,21 @@
-# School Digital Hub v3.0.0
+# School Digital Hub v3.0.1
 
-**Release:** 3.0.0  
+**Release:** 3.0.1  
 **Release channel:** Stable source-code release  
 **Purpose:** Educational/demo application and development foundation.
 
-## Included
+## Changes in 3.0.1
+
+- Database errors are logged on the server and never shown to users; other unexpected errors are logged too, in the web app and in the API.
+- The API also reads the bearer token from `REDIRECT_HTTP_AUTHORIZATION`, for Apache/FastCGI setups.
+- Text limits are counted in characters (`mb_strlen`), so accented letters no longer count double.
+- Inputs are validated against the database column sizes: email, names, class names, grade and attendance notes.
+- Error messages, notifications, roles, grade types and attendance states are shown in Italian, like the rest of the interface.
+- The Grades, Attendance and Assessments menu links are shown only to students, the only role allowed to open them.
+- Error messages are no longer shown twice on the login and management pages.
+- The archived v2 application moved to `legacy/v2/`.
+
+## Included (since 3.0.0)
 
 - Modular PHP application with controllers, services and repositories.
 - Explicit GET/POST router and dedicated page templates.

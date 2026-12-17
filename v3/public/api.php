@@ -57,5 +57,6 @@ try {
 
     respond(404, ['error' => 'not_found']);
 } catch (Throwable $exception) {
+    error_log(sprintf('[school-digital-hub api] %s: %s', $exception::class, $exception->getMessage()));
     respond(500, ['error' => 'internal_server_error']);
 }

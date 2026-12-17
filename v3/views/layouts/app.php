@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse;display:block;overflow-x:auto}th,td{te
 .stat{font-size:30px;font-weight:800;color:var(--blue)}form.inline{display:inline}.small{font-size:13px}@media(max-width:600px){.shell{padding:14px}h1{font-size:25px}table{font-size:13px}}
 </style></head><body><div class="shell">
 <nav class="nav"><a class="brand" href="?">🏫 School Digital Hub</a><div class="links">
-<?php if($user):?><a href="?">Dashboard</a><a href="?page=grades">Voti</a><a href="?page=attendance">Presenze</a><a href="?page=assessments">Verifiche</a><a href="?page=messages">Messaggi</a><a href="?page=notifications">Notifiche</a>
+<?php if($user):?><a href="?">Dashboard</a><?php if($user['role']==='student'):?><a href="?page=grades">Voti</a><a href="?page=attendance">Presenze</a><a href="?page=assessments">Verifiche</a><?php endif?><a href="?page=messages">Messaggi</a><a href="?page=notifications">Notifiche</a>
 <?php if(in_array($user['role'],['teacher','admin'],true)):?><a href="?page=manage">Gestione</a><?php endif?>
 <?php if($user['role']==='admin'):?><a href="?page=accounts">Account</a><a href="?page=audit">Audit log</a><?php endif?>
 <a href="?page=profile">Profilo</a><form method="post" class="inline"><input type="hidden" name="_csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="logout"><button type="submit">Esci</button></form><?php else:?><a href="?page=login">Accedi</a><?php endif?></div></nav>

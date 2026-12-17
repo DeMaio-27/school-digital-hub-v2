@@ -65,7 +65,6 @@ final class SchoolService
         return $data;
     }
 
-    /** @param array<string, mixed> $actor */
     /**
      * @param array<string, mixed> $actor
      * @param array<string, mixed> $input
@@ -74,18 +73,22 @@ final class SchoolService
     {
         $student = $this->students->findActiveStudent((int) ($input['student_id'] ?? 0));
         if ($student === null) {
-            throw new DomainException('Student account not found.');
+            throw new DomainException('Studente non trovato.');
         }
         $this->authorization->assertCanManageStudent($actor, $student);
 
         $status = (string) ($input['status'] ?? '');
         if (!in_array($status, ['present', 'absent', 'excused'], true)) {
-            throw new DomainException('Invalid attendance status.');
+            throw new DomainException('Stato della presenza non valido.');
         }
         $date = (string) ($input['attendance_date'] ?? '');
         $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
-            throw new DomainException('Invalid attendance date.');
+            throw new DomainException('Data della presenza non valida.');
+        }
+        $note = trim((string) ($input['note'] ?? ''));
+        if (mb_strlen($note) > 500) {
+            throw new DomainException('La nota può avere al massimo 500 caratteri.');
         }
 
         $this->pdo->beginTransaction();
@@ -95,7 +98,7 @@ final class SchoolService
                 'teacher_id' => (int) $actor['id'],
                 'attendance_date' => $date,
                 'status' => $status,
-                'note' => trim((string) ($input['note'] ?? '')),
+                'note' => $note,
             ]);
             $this->auditLog->record((int) $actor['id'], 'attendance.updated', 'attendance', $id, [
                 'student_id' => (int) $student['id'],
@@ -105,8 +108,8 @@ final class SchoolService
             $this->notifications->create(
                 (int) $student['id'],
                 'attendance.updated',
-                'Attendance updated',
-                'Your attendance record has been updated.'
+                'Presenza aggiornata',
+                'Il tuo registro presenze è stato aggiornato.'
             );
             $this->pdo->commit();
 
@@ -119,7 +122,6 @@ final class SchoolService
         }
     }
 
-    /** @param array<string, mixed> $actor */
     /**
      * @param array<string, mixed> $actor
      * @param array<string, mixed> $input
@@ -127,23 +129,23 @@ final class SchoolService
     public function createAssessment(array $actor, array $input): int
     {
         $className = trim((string) ($input['class_name'] ?? ''));
-        if ($className === '') {
-            throw new DomainException('A class is required.');
+        if ($className === '' || mb_strlen($className) > 30) {
+            throw new DomainException('La classe è obbligatoria e può avere al massimo 30 caratteri.');
         }
         $this->authorization->assertCanManageClass($actor, $className);
 
         $subjectId = filter_var($input['subject_id'] ?? null, FILTER_VALIDATE_INT);
         if ($subjectId === false || $subjectId < 1) {
-            throw new DomainException('Select a valid subject.');
+            throw new DomainException('Seleziona una materia valida.');
         }
         $title = trim((string) ($input['title'] ?? ''));
         if ($title === '' || mb_strlen($title) > 180) {
-            throw new DomainException('Assessment title is required and must be at most 180 characters.');
+            throw new DomainException('Il titolo della verifica è obbligatorio e può avere al massimo 180 caratteri.');
         }
         $date = (string) ($input['due_date'] ?? '');
         $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
-            throw new DomainException('Invalid assessment date.');
+            throw new DomainException('Data della verifica non valida.');
         }
 
         $this->pdo->beginTransaction();
@@ -164,7 +166,7 @@ final class SchoolService
                 $this->notifications->create(
                     $studentId,
                     'assessment.created',
-                    'New assessment published',
+                    'Nuova verifica pubblicata',
                     $title . ' · ' . $date
                 );
             }
@@ -183,10 +185,6 @@ final class SchoolService
      * @param array<string, mixed> $actor
      * @param array<string, mixed> $input
      */
-    /**
-     * @param array<string, mixed> $actor
-     * @param array<string, mixed> $input
-     */
     public function sendMessage(array $actor, array $input): int
     {
         $recipientId = filter_var($input['recipient_id'] ?? null, FILTER_VALIDATE_INT);
@@ -194,10 +192,10 @@ final class SchoolService
         $body = trim((string) ($input['body'] ?? ''));
         if ($recipientId === false || $recipientId < 1 || $recipientId === (int) $actor['id']
             || !$this->school->isActiveUser($recipientId)) {
-            throw new DomainException('Select a valid recipient.');
+            throw new DomainException('Seleziona un destinatario valido.');
         }
         if ($subject === '' || mb_strlen($subject) > 180 || $body === '') {
-            throw new DomainException('Subject and message body are required.');
+            throw new DomainException('Oggetto e testo del messaggio sono obbligatori.');
         }
 
         $this->pdo->beginTransaction();
@@ -211,7 +209,7 @@ final class SchoolService
             $this->auditLog->record((int) $actor['id'], 'message.sent', 'message', $id, [
                 'recipient_id' => $recipientId,
             ]);
-            $this->notifications->create($recipientId, 'message.received', 'New message', $subject);
+            $this->notifications->create($recipientId, 'message.received', 'Nuovo messaggio', $subject);
             $this->pdo->commit();
 
             return $id;
